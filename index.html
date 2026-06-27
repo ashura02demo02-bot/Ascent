@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ascent — DSA Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── DESIGN TOKENS ─────────────────────────────────────────────── */
+:root{
+  --bg:#0D0E0F;
+  --bg2:#111214;
+  --surface:#161819;
+  --surface2:#1C1E20;
+  --surface3:#222527;
+  --border:#2A2D30;
+  --border2:#353A3E;
+  --text:#E8EBF0;
+  --text2:#9BA3AE;
+  --text3:#5C6470;
+  --accent:#00FF87;       /* terminal green */
+  --accent-dim:rgba(0,255,135,0.12);
+  --accent-glow:rgba(0,255,135,0.25);
+  --orange:#FF6B35;
+  --orange-dim:rgba(255,107,53,0.13);
+  --purple:#8B7FF7;
+  --purple-dim:rgba(139,127,247,0.13);
+  --red:#F05252;
+  --red-dim:rgba(240,82,82,0.13);
+  --yellow:#F59E0B;
+  --yellow-dim:rgba(245,158,11,0.13);
+  --blue:#38BDF8;
+  --blue-dim:rgba(56,189,248,0.13);
+  --success:#00FF87;
+  --success-dim:rgba(0,255,135,0.10);
+  --warn:#F59E0B;
+  --warn-dim:rgba(245,158,11,0.10);
+  --danger:#F05252;
+  --danger-dim:rgba(240,82,82,0.10);
+
+  --radius:10px;
+  --radius-sm:6px;
+  --font-ui:'Inter',sans-serif;
+  --font-display:'Space Grotesk',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+
+  --sidebar-w:220px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-ui);
+  font-size:14px;
+  line-height:1.55;
+  display:flex;
+  flex-direction:column;
+}
+
+/* scrollbars */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+
+/* ── LAYOUT ───────────────────────────────────────────────────── */
+.app{display:flex;flex:1;overflow:hidden;}
+
+/* SIDEBAR */
+.sidebar{
+  width:var(--sidebar-w);
+  background:var(--bg2);
+  border-right:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  flex-shrink:0;
+  overflow-y:auto;
+  padding:0 0 1rem;
+}
+.sidebar-logo{
+  padding:1.2rem 1.1rem 1rem;
+  border-bottom:1px solid var(--border);
+  margin-bottom:.5rem;
+}
+.sidebar-logo h1{
+  font-family:var(--font-mono);
+  font-size:17px;
+  font-weight:600;
+  color:var(--accent);
+  letter-spacing:.04em;
+}
+.sidebar-logo .sub{font-size:11px;color:var(--text3);margin-top:2px;font-family:var(--font-mono);}
+.sidebar-logo .streak-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  margin-top:.7rem;
+  background:var(--surface3);
+  border:1px solid var(--border2);
+  border-radius:999px;
+  padding:3px 10px 3px 7px;
+  font-family:var(--font-mono);
+  font-size:11px;
+  color:var(--text2);
+}
+.sidebar-logo .streak-badge.on{color:var(--orange);border-color:var(--orange);}
+.sidebar-logo .streak-badge svg{width:13px;height:13px;}
+
+.nav-label{
+  font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--text3);padding:.8rem 1.1rem .3rem;font-weight:600;
+}
+.nav-item{
+  display:flex;align-items:center;gap:9px;
+  padding:.5rem 1.1rem;
+  font-size:13px;color:var(--text2);
+  cursor:pointer;border-radius:0;
+  border:none;background:none;width:100%;text-align:left;
+  font-family:var(--font-ui);
+  position:relative;
+  transition:color .15s, background .15s;
+}
+.nav-item svg{width:15px;height:15px;flex-shrink:0;opacity:.7;}
+.nav-item:hover{color:var(--text);background:var(--surface);}
+.nav-item.active{
+  color:var(--accent);background:var(--accent-dim);
+  font-weight:500;
+}
+.nav-item.active svg{opacity:1;}
+.nav-item.active::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;
+  width:2px;background:var(--accent);border-radius:0 2px 2px 0;
+}
+.nav-item .badge{
+  margin-left:auto;background:var(--red-dim);color:var(--red);
+  font-size:10px;font-family:var(--font-mono);
+  border-radius:999px;padding:1px 6px;font-weight:600;
+}
+
+.sidebar-footer{
+  margin-top:auto;padding:1rem 1.1rem 0;
+  border-top:1px solid var(--border);
+}
+.sidebar-footer .meta{font-size:11px;color:var(--text3);line-height:1.6;}
+.sidebar-footer .meta b{color:var(--accent);font-family:var(--font-mono);}
+
+/* MAIN CONTENT */
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column;}
+.page{display:none;flex-direction:column;flex:1;min-height:0;}
+.page.active{display:flex;}
+.page-inner{flex:1;overflow-y:auto;padding:1.5rem 1.75rem 3rem;}
+
+/* ── COMMON COMPONENTS ────────────────────────────────────────── */
+.page-header{
+  padding:1.1rem 1.75rem;
+  border-bottom:1px solid var(--border);
+  background:var(--bg2);
+  display:flex;align-items:center;justify-content:space-between;
+  gap:1rem;flex-wrap:wrap;flex-shrink:0;
+}
+.page-header h2{
+  font-family:var(--font-display);font-size:16px;font-weight:600;
+}
+.page-header .sub{font-size:12px;color:var(--text3);margin-top:2px;}
+
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:1.1rem 1.25rem;
+}
+.card-title{
+  font-family:var(--font-mono);font-size:11px;
+  letter-spacing:.08em;text-transform:uppercase;
+  color:var(--text3);margin-bottom:.75rem;font-weight:500;
+}
+
+.metric-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:10px;margin-bottom:1.25rem;
+}
+.metric{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:.9rem 1rem;
+}
+.metric .m-label{font-size:11px;color:var(--text3);margin-bottom:4px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.06em;}
+.metric .m-val{font-family:var(--font-mono);font-size:22px;font-weight:600;color:var(--text);line-height:1.1;}
+.metric .m-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+.metric.hi .m-val{color:var(--accent);}
+
+/* badge pills */
+.diff-E{background:var(--success-dim);color:var(--accent);border-radius:4px;padding:1px 6px;font-size:10.5px;font-weight:600;font-family:var(--font-mono);}
+.diff-M{background:var(--warn-dim);color:var(--yellow);border-radius:4px;padding:1px 6px;font-size:10.5px;font-weight:600;font-family:var(--font-mono);}
+.diff-H{background:var(--danger-dim);color:var(--red);border-radius:4px;padding:1px 6px;font-size:10.5px;font-weight:600;font-family:var(--font-mono);}
+
+.btn{
+  font-family:var(--font-ui);font-weight:500;font-size:12.5px;
+  border:1px solid var(--border2);background:var(--surface2);
+  color:var(--text);border-radius:var(--radius-sm);
+  padding:6px 13px;cursor:pointer;white-space:nowrap;
+  transition:background .15s,border-color .15s;
+}
+.btn:hover{background:var(--surface3);border-color:var(--border2);}
+.btn.primary{background:var(--accent);color:#000;border-color:transparent;font-weight:600;}
+.btn.primary:hover{background:#00e87a;}
+.btn.danger{color:var(--red);border-color:var(--red);}
+.btn.danger:hover{background:var(--red-dim);}
+.btn.sm{font-size:11.5px;padding:4px 9px;}
+
+.icon-btn{
+  border:1px solid var(--border);background:var(--surface2);
+  border-radius:var(--radius-sm);
+  width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;
+  cursor:pointer;color:var(--text3);flex-shrink:0;
+  transition:background .12s, color .12s;
+}
+.icon-btn:hover{background:var(--surface3);color:var(--text);}
+.icon-btn svg{width:12px;height:12px;}
+
+/* ── TOAST ─────────────────────────────────────────────────────── */
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:var(--surface3);border:1px solid var(--border2);
+  color:var(--text);font-size:12.5px;padding:8px 18px;
+  border-radius:999px;opacity:0;pointer-events:none;
+  transition:opacity .2s,transform .2s;z-index:999;
+  font-family:var(--font-mono);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-4px);}
+
+/* ── MOBILE TOPBAR ──────────────────────────────────────────────── */
+.mobile-bar{
+  display:none;
+  background:var(--bg2);border-bottom:1px solid var(--border);
+  padding:.6rem 1rem;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+}
+.mobile-bar h1{font-family:var(--font-mono);font-size:15px;color:var(--accent);}
+.hamburger{
+  border:1px solid var(--border2);background:var(--surface2);
+  border-radius:var(--radius-sm);padding:6px 8px;cursor:pointer;color:var(--text2);
+}
+.hamburger svg{width:16px;height:16px;display:block;}
+.mobile-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99;}
+.sidebar.open{transform:translateX(0)!important;}
+
+/* ── DASHBOARD ──────────────────────────────────────────────────── */
+.focus-bar{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:.85rem 1.1rem;
+  margin-bottom:1.25rem;
+  display:flex;align-items:center;gap:1rem;justify-content:space-between;flex-wrap:wrap;
+}
+.focus-bar .fl{font-size:12.5px;color:var(--text2);}
+.focus-bar .fl b{color:var(--text);font-family:var(--font-mono);}
+.pace-tag{font-size:11px;font-weight:600;border-radius:999px;padding:3px 11px;font-family:var(--font-mono);}
+.pace-ahead{background:var(--accent-dim);color:var(--accent);}
+.pace-on{background:var(--purple-dim);color:var(--purple);}
+.pace-behind{background:var(--danger-dim);color:var(--red);}
+
+/* ascent path */
+.ascent-scroll{overflow-x:auto;padding:0 0 8px;margin-bottom:1.25rem;}
+.ascent-track{
+  position:relative;display:flex;gap:0;min-width:760px;
+  padding:0 6px;
+}
+.ascent-line{position:absolute;left:18px;right:18px;top:19px;height:2px;background:var(--border2);border-radius:2px;z-index:0;}
+.ascent-fill{position:absolute;left:18px;top:19px;height:2px;background:var(--accent);border-radius:2px;z-index:1;transition:width .4s;}
+.ascent-node{
+  position:relative;z-index:2;flex:1;display:flex;flex-direction:column;
+  align-items:center;cursor:pointer;border:none;background:none;
+  font-family:var(--font-ui);padding:0;
+}
+.anode-dot{
+  width:36px;height:36px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-mono);font-weight:600;font-size:12px;
+  border:2px solid var(--border2);background:var(--surface2);color:var(--text3);
+  transition:all .2s;
+}
+.anode-dot.partial{border-color:var(--yellow);color:var(--yellow);background:var(--warn-dim);}
+.anode-dot.done{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+.anode-dot.current{box-shadow:0 0 0 4px var(--accent-glow);border-color:var(--orange);color:var(--orange);}
+.anode-label{font-size:10px;color:var(--text3);margin-top:5px;max-width:62px;text-align:center;line-height:1.25;}
+
+/* charts */
+.chart-grid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:12px;margin-top:1.25rem;
+}
+@media (min-width:1200px){.chart-grid{grid-template-columns:repeat(4,1fr);}}
+@media (max-width:700px){.chart-grid{grid-template-columns:1fr;}}
+.chart-card h3{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);margin-bottom:.6rem;}
+.chart-box{position:relative;height:210px;}
+
+/* ── WEEKLY PLAN ─────────────────────────────────────────────── */
+.week-details{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);margin-bottom:8px;overflow:hidden;
+}
+.week-details summary{
+  list-style:none;cursor:pointer;
+  padding:.85rem 1.1rem;
+  display:flex;align-items:center;gap:10px;justify-content:space-between;
+}
+.week-details summary::-webkit-details-marker{display:none;}
+.week-details[open] summary{border-bottom:1px solid var(--border);}
+.week-sumL{display:flex;align-items:center;gap:10px;min-width:0;}
+.wk-num{
+  font-family:var(--font-mono);font-size:11px;color:var(--text3);
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:4px;padding:2px 7px;flex-shrink:0;
+}
+.wk-title{font-family:var(--font-display);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.wk-mini-bar{width:90px;height:4px;border-radius:3px;background:var(--surface3);overflow:hidden;flex-shrink:0;}
+.wk-mini-fill{height:100%;background:var(--accent);border-radius:3px;transition:width .3s;}
+.wk-count{font-family:var(--font-mono);font-size:11px;color:var(--text3);white-space:nowrap;flex-shrink:0;}
+
+.week-body{padding:1rem 1.1rem;}
+.section-lbl{
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--text3);
+  margin:.9rem 0 .45rem;font-weight:600;
+}
+.concept-chips{display:flex;flex-wrap:wrap;gap:5px;}
+.concept-chip{
+  display:flex;align-items:center;gap:5px;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:999px;padding:4px 10px 4px 6px;
+  font-size:12px;cursor:pointer;user-select:none;
+  transition:background .15s,border-color .15s;
+}
+.concept-chip input{margin:0;accent-color:var(--accent);cursor:pointer;}
+.concept-chip.done{background:var(--accent-dim);border-color:var(--accent);color:var(--accent);}
+
+/* problem rows */
+.prob-table{width:100%;border-collapse:collapse;}
+.prob-table thead tr{border-bottom:1px solid var(--border);}
+.prob-table th{
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.07em;
+  text-transform:uppercase;color:var(--text3);
+  padding:6px 8px;text-align:left;white-space:nowrap;
+}
+.prob-row{border-bottom:1px solid var(--border);transition:background .12s;}
+.prob-row:last-child{border-bottom:none;}
+.prob-row:hover{background:var(--surface2);}
+.prob-row td{padding:7px 8px;vertical-align:middle;font-size:12.5px;}
+.prob-row.solved .p-name{color:var(--text3);text-decoration:line-through;text-decoration-color:var(--border2);}
+.p-check{width:17px;height:17px;accent-color:var(--accent);cursor:pointer;flex-shrink:0;}
+.p-name{font-family:var(--font-mono);font-size:12px;max-width:220px;word-break:break-word;}
+.co-tags{display:flex;flex-wrap:wrap;gap:3px;}
+.co-tag{
+  font-size:9.5px;font-family:var(--font-mono);
+  background:var(--surface3);color:var(--text3);
+  border-radius:3px;padding:1px 5px;
+}
+.co-tag.tier1{color:var(--orange);background:var(--orange-dim);}
+.co-tag.tier2{color:var(--blue);background:var(--blue-dim);}
+
+.conf-sel{
+  font-size:11px;border-radius:5px;border:1px solid var(--border);
+  background:var(--surface2);color:var(--text);
+  padding:3px 4px;font-family:var(--font-mono);cursor:pointer;
+}
+.conf-sel[data-v="struggled"]{background:var(--danger-dim);color:var(--red);border-color:var(--red);}
+.conf-sel[data-v="ok"]{background:var(--warn-dim);color:var(--yellow);border-color:var(--yellow);}
+.conf-sel[data-v="confident"]{background:var(--accent-dim);color:var(--accent);border-color:var(--accent);}
+.link-input{
+  font-size:11px;border-radius:5px;border:1px solid var(--border);
+  background:var(--surface2);color:var(--text3);
+  padding:4px 6px;width:100%;min-width:80px;max-width:180px;
+  font-family:var(--font-mono);
+}
+.due-pip{
+  font-size:10px;font-weight:600;font-family:var(--font-mono);
+  background:var(--warn-dim);color:var(--yellow);
+  border-radius:999px;padding:2px 7px;white-space:nowrap;
+}
+.add-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:.7rem;padding-top:.7rem;border-top:1px dashed var(--border);}
+.add-row input,.add-row select{
+  font-size:12px;border:1px solid var(--border);
+  background:var(--surface2);border-radius:6px;
+  padding:6px 8px;font-family:var(--font-mono);color:var(--text);
+}
+.add-row input:focus,.add-row select:focus{outline:1px solid var(--accent);border-color:var(--accent);}
+.add-row input[name=pname]{flex:2;min-width:130px;}
+.add-row input[name=plink]{flex:2;min-width:110px;}
+
+/* ── REVISION QUEUE ─────────────────────────────────────────── */
+.rev-item{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:10px;padding:.7rem 0;border-bottom:1px solid var(--border);
+}
+.rev-item:last-child{border-bottom:none;}
+.rev-name{font-family:var(--font-mono);font-size:12.5px;}
+.rev-meta{font-size:11px;color:var(--text3);margin-top:3px;}
+.rev-meta .overdue{color:var(--yellow);}
+.empty-state{text-align:center;padding:2.5rem 1rem;color:var(--text3);}
+.empty-state svg{width:30px;height:30px;color:var(--accent);margin-bottom:.5rem;opacity:.5;}
+
+/* ── DAILY LOG ──────────────────────────────────────────────── */
+.log-form{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:1rem;}
+.log-form input,.log-form textarea{
+  font-size:12.5px;border:1px solid var(--border);
+  background:var(--surface2);border-radius:7px;
+  padding:7px 9px;font-family:var(--font-mono);color:var(--text);
+}
+.log-form input:focus,.log-form textarea:focus{outline:1px solid var(--accent);border-color:var(--accent);}
+.log-form input[name=ldate]{width:140px;}
+.log-form input[name=lhours]{width:90px;}
+.log-form textarea{flex:1;min-width:160px;resize:vertical;min-height:38px;}
+.log-table{width:100%;border-collapse:collapse;font-size:12px;}
+.log-table th{
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.07em;
+  text-transform:uppercase;color:var(--text3);
+  padding:6px 8px;text-align:left;border-bottom:1px solid var(--border2);white-space:nowrap;
+}
+.log-table td{padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top;}
+.log-table tr:last-child td{border-bottom:none;}
+
+/* ── BADGES ─────────────────────────────────────────────────── */
+.badge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;}
+.badge-card{
+  border-radius:var(--radius);padding:1rem;text-align:center;
+  background:var(--surface2);border:1px solid var(--border);
+}
+.badge-card.unlocked{
+  background:var(--accent-dim);border-color:var(--accent);
+}
+.badge-icon{
+  width:38px;height:38px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto .5rem;
+  background:var(--surface3);border:1px solid var(--border2);color:var(--text3);
+}
+.badge-card.unlocked .badge-icon{background:var(--accent);color:#000;border-color:transparent;}
+.badge-icon svg{width:17px;height:17px;}
+.badge-card .b-name{font-family:var(--font-display);font-size:13px;font-weight:600;}
+.badge-card .b-desc{font-size:11px;color:var(--text3);margin-top:3px;}
+.badge-card.locked .b-name,.badge-card.locked .b-desc{opacity:.45;}
+
+/* ── PATTERNS TAB ───────────────────────────────────────────── */
+.pattern-layout{display:flex;gap:0;height:100%;min-height:0;}
+.pattern-sidebar{
+  width:220px;flex-shrink:0;
+  border-right:1px solid var(--border);
+  overflow-y:auto;
+  padding:.5rem 0;
+}
+.pat-nav-item{
+  display:flex;align-items:center;gap:8px;
+  padding:.45rem 1rem;font-size:12.5px;color:var(--text2);
+  cursor:pointer;border:none;background:none;width:100%;text-align:left;
+  font-family:var(--font-ui);transition:background .12s;
+}
+.pat-nav-item .pni-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--border2);flex-shrink:0;
+}
+.pat-nav-item:hover{background:var(--surface2);}
+.pat-nav-item.active{background:var(--surface2);color:var(--accent);font-weight:500;}
+.pat-nav-item.active .pni-dot{background:var(--accent);}
+.pat-nav-item .pni-count{margin-left:auto;font-size:10.5px;color:var(--text3);font-family:var(--font-mono);}
+
+.pattern-main{flex:1;overflow-y:auto;padding:1.25rem 1.5rem;}
+.pat-header{margin-bottom:1rem;}
+.pat-header h3{font-family:var(--font-display);font-size:18px;font-weight:600;}
+.pat-header p{font-size:12.5px;color:var(--text2);margin-top:.3rem;max-width:600px;}
+.pat-companies{display:flex;flex-wrap:wrap;gap:5px;margin-top:.6rem;}
+.pat-company{
+  font-size:11px;font-family:var(--font-mono);
+  border-radius:5px;padding:3px 9px;
+  background:var(--surface3);border:1px solid var(--border);color:var(--text2);
+}
+.pat-company.tier1{color:var(--orange);border-color:var(--orange);background:var(--orange-dim);}
+.pat-company.tier2{color:var(--blue);border-color:var(--blue);background:var(--blue-dim);}
+
+.pat-stats-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:1rem;}
+.pat-stat{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;padding:.5rem .9rem;text-align:center;
+}
+.pat-stat .ps-val{font-family:var(--font-mono);font-size:18px;font-weight:600;}
+.pat-stat .ps-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;font-family:var(--font-mono);}
+.pat-stat.hi .ps-val{color:var(--accent);}
+
+.pat-prob-row{
+  display:grid;
+  grid-template-columns:20px 1fr 44px minmax(70px,100px) 80px minmax(90px,160px) auto;
+  gap:8px;align-items:center;
+  padding:7px 0;border-bottom:1px solid var(--border);
+}
+.pat-prob-row:last-child{border-bottom:none;}
+.pat-prob-row.solved .ppname{color:var(--text3);text-decoration:line-through;}
+.ppname{font-family:var(--font-mono);font-size:12px;word-break:break-word;}
+
+@media(max-width:700px){
+  .pat-prob-row{grid-template-columns:20px 1fr;}
+  .pat-prob-row > *:not(:nth-child(1)):not(:nth-child(2)){grid-column:2;}
+  .pattern-sidebar{display:none;}
+  .pattern-layout{flex-direction:column;}
+}
+
+/* ── SETTINGS ───────────────────────────────────────────────── */
+.settings-section{margin-bottom:1.5rem;}
+.settings-section h3{font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:.75rem;}
+.settings-row{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:1rem;padding:.75rem 0;border-bottom:1px solid var(--border);flex-wrap:wrap;
+}
+.settings-row:last-child{border-bottom:none;}
+.settings-row .sr-label{font-size:13.5px;font-weight:500;}
+.settings-row .sr-desc{font-size:12px;color:var(--text3);margin-top:2px;max-width:480px;}
+input[type=date]{
+  font-family:var(--font-mono);font-size:12px;
+  border:1px solid var(--border);background:var(--surface2);
+  border-radius:6px;padding:6px 9px;color:var(--text);
+}
+input[type=date]:focus{outline:1px solid var(--accent);border-color:var(--accent);}
+
+/* ── RESPONSIVE BREAKPOINT ──────────────────────────────────── */
+@media (max-width:700px){
+  .sidebar{
+    position:fixed;left:0;top:0;bottom:0;z-index:100;
+    transform:translateX(-100%);transition:transform .25s;
+    width:250px;
+  }
+  .mobile-bar{display:flex;}
+  .mobile-overlay{display:block;z-index:99;}
+  .mobile-overlay.hidden{display:none;}
+  .page-inner{padding:1rem 1rem 3rem;}
+  .page-header{padding:.85rem 1rem;}
+  .metric-grid{grid-template-columns:repeat(2,1fr);}
+  .prob-table thead{display:none;}
+  .prob-row td{display:block;padding:4px 8px;}
+  .prob-row td:first-child{padding-top:8px;}
+  .prob-row td:last-child{padding-bottom:8px;}
+  .wk-mini-bar{display:none;}
+  .chart-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- mobile topbar -->
+<div class="mobile-bar" id="mobile-bar">
+  <h1>ASCENT_</h1>
+  <button class="hamburger" id="hamburger" aria-label="Menu">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+  </button>
+</div>
+<div class="mobile-overlay hidden" id="overlay"></div>
+
+<div class="app">
+<!-- SIDEBAR -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <h1>ASCENT_</h1>
+    <div class="sub">13-week DSA grind tracker</div>
+    <div class="streak-badge off" id="streak-badge">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c2 4-3 5-3 9a3 3 0 0 0 6 0c1.5 1.5 2 3.5 2 5a7 7 0 1 1-14 0c0-5 4-7 4-9 0-2 1-4 2-5 1 1 2 3 3 0Z"/></svg>
+      <span id="streak-text">0 day streak</span>
+    </div>
+  </div>
+
+  <div class="nav-label">Overview</div>
+  <button class="nav-item active" data-page="dashboard">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Dashboard
+  </button>
+  <button class="nav-item" data-page="plan">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    Weekly Plan
+  </button>
+  <button class="nav-item" data-page="patterns">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/><path d="M11 8v6M8 11h6"/></svg>
+    Patterns
+  </button>
+
+  <div class="nav-label">Track</div>
+  <button class="nav-item" data-page="revision">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg>
+    Revision Queue
+    <span class="badge" id="rev-badge" style="display:none">0</span>
+  </button>
+  <button class="nav-item" data-page="log">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    Daily Log
+  </button>
+
+  <div class="nav-label">Meta</div>
+  <button class="nav-item" data-page="badges">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l2.9 6.6L22 9.3l-5.3 4.6L18.2 21 12 17.3 5.8 21l1.5-7.1L2 9.3l7.1-.7L12 2Z"/></svg>
+    Badges
+  </button>
+  <button class="nav-item" data-page="settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+    Settings
+  </button>
+
+  <div class="sidebar-footer">
+    <div class="meta" id="sidebar-meta"></div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <div class="page-header">
+    <div><h2>Dashboard</h2><div class="sub" id="dash-sub">Loading...</div></div>
+  </div>
+  <div class="page-inner">
+    <div class="focus-bar" id="focus-bar">...</div>
+    <div class="ascent-scroll"><div class="ascent-track" id="ascent-track"></div></div>
+    <div class="metric-grid" id="metric-grid"></div>
+    <div class="chart-grid">
+      <div class="card chart-card"><h3>Solved vs Target / Week</h3><div class="chart-box"><canvas id="cWeekly"></canvas></div></div>
+      <div class="card chart-card"><h3>Cumulative vs Ideal Pace</h3><div class="chart-box"><canvas id="cCumulative"></canvas></div></div>
+      <div class="card chart-card"><h3>Confidence Breakdown</h3><div class="chart-box"><canvas id="cConfidence"></canvas></div></div>
+      <div class="card chart-card"><h3>Hours Logged / Week</h3><div class="chart-box"><canvas id="cHours"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- WEEKLY PLAN -->
+<div class="page" id="page-plan">
+  <div class="page-header">
+    <div><h2>Weekly Plan</h2><div class="sub">471-problem target across 13 weeks</div></div>
+  </div>
+  <div class="page-inner" id="plan-inner"></div>
+</div>
+
+<!-- PATTERNS -->
+<div class="page" id="page-patterns">
+  <div class="page-header">
+    <div><h2>Patterns</h2><div class="sub">All DSA patterns with company tags. Synced with your weekly plan.</div></div>
+    <input type="text" id="pat-search" placeholder="Search patterns or problems..." style="padding:6px 10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:6px;font-size:12.5px;width:220px;font-family:var(--font-mono);">
+  </div>
+  <div class="page-inner" style="padding:0;display:flex;flex-direction:column;height:100%;">
+    <div class="pattern-layout" id="pattern-layout" style="flex:1;min-height:0;"></div>
+  </div>
+</div>
+
+<!-- REVISION -->
+<div class="page" id="page-revision">
+  <div class="page-header"><div><h2>Revision Queue</h2><div class="sub">Spaced-repetition: revisit 7 days after solving, then again 14 days later.</div></div></div>
+  <div class="page-inner"><div class="card" id="rev-container"></div></div>
+</div>
+
+<!-- LOG -->
+<div class="page" id="page-log">
+  <div class="page-header"><div><h2>Daily Log</h2><div class="sub">Track your study sessions</div></div></div>
+  <div class="page-inner">
+    <div class="card">
+      <form class="log-form" id="log-form">
+        <input type="date" name="ldate" required>
+        <input type="number" name="lhours" step="0.25" min="0" max="16" placeholder="Hours" required>
+        <textarea name="lnotes" placeholder="What did you study? How did it feel?"></textarea>
+        <button class="btn primary" type="submit">Log session</button>
+      </form>
+      <div style="overflow-x:auto;">
+        <table class="log-table">
+          <thead><tr><th>Date</th><th>Week</th><th>Hours</th><th>Solved</th><th>Notes</th><th></th></tr></thead>
+          <tbody id="log-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BADGES -->
+<div class="page" id="page-badges">
+  <div class="page-header"><div><h2>Badges</h2><div class="sub">Unlock achievements as you climb</div></div></div>
+  <div class="page-inner"><div class="badge-grid" id="badge-grid"></div></div>
+</div>
+
+<!-- SETTINGS -->
+<div class="page" id="page-settings">
+  <div class="page-header"><div><h2>Settings</h2></div></div>
+  <div class="page-inner">
+    <div class="card">
+      <div class="settings-section">
+        <h3>Plan</h3>
+        <div class="settings-row">
+          <div><div class="sr-label">Plan start date</div><div class="sr-desc">Used to compute which week you should be on and your pace vs ideal.</div></div>
+          <input type="date" id="start-date-input">
+        </div>
+        <div class="settings-row">
+          <div><div class="sr-label">Daily problem target</div><div class="sr-desc">How many problems you aim to solve per day (used in progress hints).</div></div>
+          <input type="number" id="daily-target-input" min="1" max="30" value="5" style="width:70px;padding:6px 9px;border:1px solid var(--border);background:var(--surface2);border-radius:6px;font-family:var(--font-mono);font-size:12px;color:var(--text);">
+        </div>
+      </div>
+      <div class="settings-section">
+        <h3>Data</h3>
+        <div class="settings-row">
+          <div><div class="sr-label">Export data</div><div class="sr-desc">Download all your progress as JSON. Works as a backup or to transfer data.</div></div>
+          <button class="btn" id="export-btn">Export JSON</button>
+        </div>
+        <div class="settings-row">
+          <div><div class="sr-label">Import data</div><div class="sr-desc">Restore from a previously exported JSON file. Overwrites current data.</div></div>
+          <label class="btn" style="cursor:pointer;">Choose file<input type="file" id="import-file" accept="application/json" style="display:none;"></label>
+        </div>
+        <div class="settings-row">
+          <div><div class="sr-label">Reset everything</div><div class="sr-desc">Permanently clear all progress, logs, and badges. Cannot be undone.</div></div>
+          <button class="btn danger" id="reset-btn">Reset all progress</button>
+        </div>
+      </div>
+      <div class="settings-section">
+        <h3>About</h3>
+        <div class="settings-row">
+          <div><div class="sr-label">Storage</div><div class="sr-desc">All data is stored locally in your browser's <code style="font-family:var(--font-mono);font-size:11.5px;color:var(--accent)">localStorage</code>. Nothing is sent to any server. Each browser/device has its own independent data.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+/* ══════════════════════════════════════════════════════════════
+   DATA
+══════════════════════════════════════════════════════════════ */
+const WEEK_PLAN = [
+ {wk:1, title:"Foundations, Sorting & Bit Manipulation", target:40,
+  concepts:["Time & space complexity (Big O)","GCD, LCM & prime factorisation","Sieve of Eratosthenes","Modular arithmetic & fast exponentiation","Merge sort (divide & conquer)","Quick sort (partitioning)","XOR properties & tricks","Bit masking basics (set/unset/toggle)","Advanced bit tricks (Brian Kernighan, popcount)","Math: combinatorics, Fibonacci variants"],
+  problems:[
+   ["Count primes (Sieve)","E","w1-p0",null],
+   ["Pow(x, n) – fast exponentiation","M","w1-p1",null],
+   ["Sort an array – merge sort","M","w1-p2",null],
+   ["Sort an array – quick sort","M","w1-p3",null],
+   ["Single Number (XOR)","E","w1-p4","https://leetcode.com/problems/single-number/"],
+   ["Single Number II","M","w1-p5","https://leetcode.com/problems/single-number-ii/"],
+   ["Single Number III","M","w1-p6","https://leetcode.com/problems/single-number-iii/"],
+   ["Counting Bits","E","w1-p7","https://leetcode.com/problems/counting-bits/"],
+   ["Number of 1 Bits","E","w1-p8","https://leetcode.com/problems/number-of-1-bits/"],
+   ["Reverse Bits","E","w1-p9","https://leetcode.com/problems/reverse-bits/"],
+   ["Subsets via Bitmasking","M","w1-p10","https://leetcode.com/problems/subsets/"],
+   ["Missing Number","E","w1-p11","https://leetcode.com/problems/missing-number/"],
+   ["Find the Duplicate Number","M","w1-p12","https://leetcode.com/problems/find-the-duplicate-number/"],
+   ["Sort Colors (Dutch flag)","M","w1-p13","https://leetcode.com/problems/sort-colors/"],
+   ["Sum of Two Integers (no operators)","M","w1-p14","https://leetcode.com/problems/sum-of-two-integers/"]
+  ]},
+ {wk:2, title:"Arrays – Easy & Medium Patterns", target:35,
+  concepts:["Two pointers (opposite ends, same direction)","Prefix sums & range queries","Kadane's algorithm (max subarray)","Dutch national flag algorithm","Array rotation techniques","Interval merging","Hash map frequency counting","Pattern matching with hash maps"],
+  problems:[
+   ["Two Sum","E","w2-p0","https://leetcode.com/problems/two-sum/"],
+   ["Best Time to Buy and Sell Stock","E","w2-p1","https://leetcode.com/problems/best-time-to-buy-and-sell-stock/"],
+   ["Maximum Subarray (Kadane's)","M","w2-p2","https://leetcode.com/problems/maximum-subarray/"],
+   ["Move Zeroes","E","w2-p3","https://leetcode.com/problems/move-zeroes/"],
+   ["Merge Intervals","M","w2-p4","https://leetcode.com/problems/merge-intervals/"],
+   ["Insert Interval","M","w2-p5","https://leetcode.com/problems/insert-interval/"],
+   ["Product of Array Except Self","M","w2-p6","https://leetcode.com/problems/product-of-array-except-self/"],
+   ["Rotate Array","M","w2-p7","https://leetcode.com/problems/rotate-array/"],
+   ["Majority Element (Boyer-Moore)","E","w2-p8","https://leetcode.com/problems/majority-element/"],
+   ["3Sum","M","w2-p9","https://leetcode.com/problems/3sum/"],
+   ["Container With Most Water","M","w2-p10","https://leetcode.com/problems/container-with-most-water/"],
+   ["Set Matrix Zeroes","M","w2-p11","https://leetcode.com/problems/set-matrix-zeroes/"],
+   ["Longest Consecutive Sequence","M","w2-p12","https://leetcode.com/problems/longest-consecutive-sequence/"],
+   ["Subarray Sum Equals K","M","w2-p13","https://leetcode.com/problems/subarray-sum-equals-k/"],
+   ["Group Shifted Strings","M","w2-p14",null]
+  ]},
+ {wk:3, title:"Hard Arrays + Binary Search (1D)", target:35,
+  concepts:["Trapping rain water two-pointer pattern","Next permutation algorithm","Binary search fundamentals","Search space reduction (predicate function)","Fast & slow pointers (Floyd's)","Cycle detection in arrays"],
+  problems:[
+   ["Trapping Rain Water","H","w3-p0","https://leetcode.com/problems/trapping-rain-water/"],
+   ["Next Permutation","M","w3-p1","https://leetcode.com/problems/next-permutation/"],
+   ["Maximum Product Subarray","M","w3-p2","https://leetcode.com/problems/maximum-product-subarray/"],
+   ["Binary Search","E","w3-p3","https://leetcode.com/problems/binary-search/"],
+   ["Search in Rotated Sorted Array","M","w3-p4","https://leetcode.com/problems/search-in-rotated-sorted-array/"],
+   ["Find Minimum in Rotated Sorted Array","M","w3-p5","https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/"],
+   ["Find Peak Element","M","w3-p6","https://leetcode.com/problems/find-peak-element/"],
+   ["Allocate Minimum Pages (Book)","H","w3-p7",null],
+   ["Kth Smallest Element in Sorted Matrix","M","w3-p8","https://leetcode.com/problems/kth-smallest-element-in-a-sorted-matrix/"],
+   ["First & Last Position in Sorted Array","M","w3-p9","https://leetcode.com/problems/find-first-and-last-position-of-element-in-sorted-array/"],
+   ["Middle of the Linked List","E","w3-p10","https://leetcode.com/problems/middle-of-the-linked-list/"],
+   ["Happy Number (fast-slow)","M","w3-p11","https://leetcode.com/problems/happy-number/"],
+   ["Reorder List","M","w3-p12","https://leetcode.com/problems/reorder-list/"]
+  ]},
+ {wk:4, title:"Binary Search (2D / On-Answer) + Strings", target:35,
+  concepts:["2D matrix binary search","Binary search on the answer (monotone predicate)","String manipulation basics","Anagrams & character hashing","Pattern matching (sliding window on strings)","KMP algorithm basics","String compression & encoding"],
+  problems:[
+   ["Search a 2D Matrix","M","w4-p0","https://leetcode.com/problems/search-a-2d-matrix/"],
+   ["Median of Two Sorted Arrays","H","w4-p1","https://leetcode.com/problems/median-of-two-sorted-arrays/"],
+   ["Aggressive Cows (SPOJ)","H","w4-p2",null],
+   ["Capacity to Ship Within D Days","M","w4-p3","https://leetcode.com/problems/capacity-to-ship-packages-within-d-days/"],
+   ["Valid Anagram","E","w4-p4","https://leetcode.com/problems/valid-anagram/"],
+   ["Group Anagrams","M","w4-p5","https://leetcode.com/problems/group-anagrams/"],
+   ["Longest Substring Without Repeating Characters","M","w4-p6","https://leetcode.com/problems/longest-substring-without-repeating-characters/"],
+   ["Valid Palindrome","E","w4-p7","https://leetcode.com/problems/valid-palindrome/"],
+   ["Longest Palindromic Substring","M","w4-p8","https://leetcode.com/problems/longest-palindromic-substring/"],
+   ["String to Integer (atoi)","M","w4-p9","https://leetcode.com/problems/string-to-integer-atoi/"],
+   ["Implement strStr() / Needle in Haystack","M","w4-p10","https://leetcode.com/problems/find-the-index-of-the-first-occurrence-in-a-string/"],
+   ["Repeated Substring Pattern","E","w4-p11","https://leetcode.com/problems/repeated-substring-pattern/"],
+   ["String Compression","M","w4-p12","https://leetcode.com/problems/string-compression/"]
+  ]},
+ {wk:5, title:"Linked Lists", target:35,
+  concepts:["Singly & doubly linked list operations","In-place reversal techniques","Floyd's cycle detection (Linked list)","Merge patterns (sorted lists)","LRU cache design (doubly linked list + hash)","LFU cache structure","Eviction strategies"],
+  problems:[
+   ["Reverse Linked List","E","w5-p0","https://leetcode.com/problems/reverse-linked-list/"],
+   ["Reverse Linked List II","M","w5-p1","https://leetcode.com/problems/reverse-linked-list-ii/"],
+   ["Merge Two Sorted Lists","E","w5-p2","https://leetcode.com/problems/merge-two-sorted-lists/"],
+   ["Merge K Sorted Lists","H","w5-p3","https://leetcode.com/problems/merge-k-sorted-lists/"],
+   ["Linked List Cycle","E","w5-p4","https://leetcode.com/problems/linked-list-cycle/"],
+   ["Linked List Cycle II (entry point)","M","w5-p5","https://leetcode.com/problems/linked-list-cycle-ii/"],
+   ["Remove Nth Node From End","M","w5-p6","https://leetcode.com/problems/remove-nth-node-from-end-of-list/"],
+   ["Copy List With Random Pointer","M","w5-p7","https://leetcode.com/problems/copy-list-with-random-pointer/"],
+   ["Add Two Numbers","M","w5-p8","https://leetcode.com/problems/add-two-numbers/"],
+   ["Flatten a Multilevel Doubly Linked List","M","w5-p9","https://leetcode.com/problems/flatten-a-multilevel-doubly-linked-list/"],
+   ["LRU Cache","M","w5-p10","https://leetcode.com/problems/lru-cache/"],
+   ["Reorder List","M","w5-p11","https://leetcode.com/problems/reorder-list/"],
+   ["LFU Cache","H","w5-p12","https://leetcode.com/problems/lfu-cache/"],
+   ["Design Twitter","H","w5-p13","https://leetcode.com/problems/design-twitter/"],
+   ["Design File System","M","w5-p14","https://leetcode.com/problems/design-file-system/"]
+  ]},
+ {wk:6, title:"Recursion & Backtracking", target:30,
+  concepts:["Recursion trees & call stack analysis","Subsets & power set generation","Permutations (with/without duplicates)","Combination sum patterns","Constraint satisfaction (N-Queens, Sudoku)","Backtracking with pruning","Optimization with memoisation + backtracking"],
+  problems:[
+   ["Subsets","M","w6-p0","https://leetcode.com/problems/subsets/"],
+   ["Subsets II (with duplicates)","M","w6-p1","https://leetcode.com/problems/subsets-ii/"],
+   ["Permutations","M","w6-p2","https://leetcode.com/problems/permutations/"],
+   ["Combination Sum","M","w6-p3","https://leetcode.com/problems/combination-sum/"],
+   ["Combination Sum II","M","w6-p4","https://leetcode.com/problems/combination-sum-ii/"],
+   ["N-Queens","H","w6-p5","https://leetcode.com/problems/n-queens/"],
+   ["Sudoku Solver","H","w6-p6","https://leetcode.com/problems/sudoku-solver/"],
+   ["Palindrome Partitioning","M","w6-p7","https://leetcode.com/problems/palindrome-partitioning/"],
+   ["Word Search","M","w6-p8","https://leetcode.com/problems/word-search/"],
+   ["Generate Parentheses","M","w6-p9","https://leetcode.com/problems/generate-parentheses/"],
+   ["Letter Combinations of a Phone Number","M","w6-p10","https://leetcode.com/problems/letter-combinations-of-a-phone-number/"],
+   ["Restore IP Addresses","M","w6-p11","https://leetcode.com/problems/restore-ip-addresses/"],
+   ["Expression Add Operators","H","w6-p12","https://leetcode.com/problems/expression-add-operators/"],
+   ["Word Break II","H","w6-p13","https://leetcode.com/problems/word-break-ii/"]
+  ]},
+ {wk:7, title:"Stacks, Queues & Sliding Window", target:35,
+  concepts:["Monotonic stack (increasing & decreasing)","Implementing stack using queue and vice versa","Sliding window maximum (deque technique)","Next greater/smaller element variants","Histogram-based problems","Online stock span pattern"],
+  problems:[
+   ["Valid Parentheses","E","w7-p0","https://leetcode.com/problems/valid-parentheses/"],
+   ["Implement Queue Using Stacks","E","w7-p1","https://leetcode.com/problems/implement-queue-using-stacks/"],
+   ["Next Greater Element I","E","w7-p2","https://leetcode.com/problems/next-greater-element-i/"],
+   ["Next Greater Element II (circular)","M","w7-p3","https://leetcode.com/problems/next-greater-element-ii/"],
+   ["Largest Rectangle in Histogram","H","w7-p4","https://leetcode.com/problems/largest-rectangle-in-histogram/"],
+   ["Daily Temperatures","M","w7-p5","https://leetcode.com/problems/daily-temperatures/"],
+   ["Sliding Window Maximum","H","w7-p6","https://leetcode.com/problems/sliding-window-maximum/"],
+   ["Min Stack","M","w7-p7","https://leetcode.com/problems/min-stack/"],
+   ["Evaluate Reverse Polish Notation","M","w7-p8","https://leetcode.com/problems/evaluate-reverse-polish-notation/"],
+   ["Longest Substring With At Most K Distinct Characters","M","w7-p9","https://leetcode.com/problems/longest-substring-with-at-most-k-distinct-characters/"],
+   ["Remove Duplicate Letters","M","w7-p10","https://leetcode.com/problems/remove-duplicate-letters/"],
+   ["Online Stock Span","M","w7-p11","https://leetcode.com/problems/online-stock-span/"],
+   ["Car Fleet","M","w7-p12","https://leetcode.com/problems/car-fleet/"]
+  ]},
+ {wk:8, title:"Binary Trees", target:40,
+  concepts:["DFS traversals: inorder, preorder, postorder (recursive & iterative)","BFS / Level order traversal","Tree views (top, bottom, right side)","Diameter & balance checking","Lowest common ancestor (LCA)","Serialize / deserialize binary tree","BST validation & edge cases"],
+  problems:[
+   ["Binary Tree Inorder Traversal","E","w8-p0","https://leetcode.com/problems/binary-tree-inorder-traversal/"],
+   ["Binary Tree Level Order Traversal","M","w8-p1","https://leetcode.com/problems/binary-tree-level-order-traversal/"],
+   ["Maximum Depth of Binary Tree","E","w8-p2","https://leetcode.com/problems/maximum-depth-of-binary-tree/"],
+   ["Diameter of Binary Tree","E","w8-p3","https://leetcode.com/problems/diameter-of-binary-tree/"],
+   ["Balanced Binary Tree","E","w8-p4","https://leetcode.com/problems/balanced-binary-tree/"],
+   ["Top View of Binary Tree","M","w8-p5",null],
+   ["Bottom View of Binary Tree","M","w8-p6",null],
+   ["Right Side View of Binary Tree","M","w8-p7","https://leetcode.com/problems/binary-tree-right-side-view/"],
+   ["Lowest Common Ancestor of a Binary Tree","M","w8-p8","https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/"],
+   ["Binary Tree Maximum Path Sum","H","w8-p9","https://leetcode.com/problems/binary-tree-maximum-path-sum/"],
+   ["Serialize and Deserialize Binary Tree","H","w8-p10","https://leetcode.com/problems/serialize-and-deserialize-binary-tree/"],
+   ["Construct BT from Preorder & Inorder","M","w8-p11","https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/"],
+   ["Binary Tree Zigzag Level Order","M","w8-p12","https://leetcode.com/problems/binary-tree-zigzag-level-order-traversal/"],
+   ["Count Complete Tree Nodes","M","w8-p13","https://leetcode.com/problems/count-complete-tree-nodes/"],
+   ["Binary Tree Pruning","M","w8-p14","https://leetcode.com/problems/binary-tree-pruning/"]
+  ]},
+ {wk:9, title:"BST, Heaps & Tries", target:38,
+  concepts:["BST insert / delete / validate","Kth-element patterns in BST","Heap operations (min-heap, max-heap)","Trie (prefix tree) implementation","Two heaps pattern (sliding median)","Top K problems","Median from data stream"],
+  problems:[
+   ["Validate Binary Search Tree","M","w9-p0","https://leetcode.com/problems/validate-binary-search-tree/"],
+   ["Kth Smallest Element in a BST","M","w9-p1","https://leetcode.com/problems/kth-smallest-element-in-a-bst/"],
+   ["LCA of a BST","M","w9-p2","https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/"],
+   ["Convert Sorted Array to BST","E","w9-p3","https://leetcode.com/problems/convert-sorted-array-to-binary-search-tree/"],
+   ["Kth Largest Element in an Array","M","w9-p4","https://leetcode.com/problems/kth-largest-element-in-an-array/"],
+   ["Top K Frequent Elements","M","w9-p5","https://leetcode.com/problems/top-k-frequent-elements/"],
+   ["Find Median from Data Stream","H","w9-p6","https://leetcode.com/problems/find-median-from-data-stream/"],
+   ["Merge K Sorted Lists (heap)","H","w9-p7","https://leetcode.com/problems/merge-k-sorted-lists/"],
+   ["Implement Trie (Prefix Tree)","M","w9-p8","https://leetcode.com/problems/implement-trie-prefix-tree/"],
+   ["Word Search II (Trie + DFS)","H","w9-p9","https://leetcode.com/problems/word-search-ii/"],
+   ["Design Add and Search Words","M","w9-p10","https://leetcode.com/problems/design-add-and-search-words-data-structure/"],
+   ["Sliding Window Median","H","w9-p11","https://leetcode.com/problems/sliding-window-median/"],
+   ["Reorganize String","M","w9-p12","https://leetcode.com/problems/reorganize-string/"]
+  ]},
+ {wk:10, title:"Graphs – Part 1", target:35,
+  concepts:["BFS & DFS on graphs","Topological sort (Kahn's BFS + DFS)","Union-Find (DSU) with path compression + rank","Cycle detection (directed & undirected)","Multi-source BFS","Connected components"],
+  problems:[
+   ["Number of Islands","M","w10-p0","https://leetcode.com/problems/number-of-islands/"],
+   ["Flood Fill","E","w10-p1","https://leetcode.com/problems/flood-fill/"],
+   ["Rotting Oranges (multi-BFS)","M","w10-p2","https://leetcode.com/problems/rotting-oranges/"],
+   ["Course Schedule (cycle detect)","M","w10-p3","https://leetcode.com/problems/course-schedule/"],
+   ["Course Schedule II (topo sort)","M","w10-p4","https://leetcode.com/problems/course-schedule-ii/"],
+   ["Clone Graph","M","w10-p5","https://leetcode.com/problems/clone-graph/"],
+   ["Number of Provinces (DSU)","M","w10-p6","https://leetcode.com/problems/number-of-provinces/"],
+   ["Detect Cycle in Undirected Graph","M","w10-p7",null],
+   ["Detect Cycle in Directed Graph","M","w10-p8",null],
+   ["Pacific Atlantic Water Flow","M","w10-p9","https://leetcode.com/problems/pacific-atlantic-water-flow/"],
+   ["Reconstruct Itinerary","H","w10-p10","https://leetcode.com/problems/reconstruct-itinerary/"],
+   ["Alien Dictionary (topo)","H","w10-p11","https://leetcode.com/problems/alien-dictionary/"],
+   ["Course Schedule III","H","w10-p12","https://leetcode.com/problems/course-schedule-iii/"]
+  ]},
+ {wk:11, title:"Graphs – Part 2 + Greedy", target:35,
+  concepts:["Dijkstra's shortest path (priority queue)","Bellman-Ford algorithm","MST: Prim's & Kruskal's","Bridges & articulation points (Tarjan's)","Greedy interval scheduling","Activity selection problem","Task scheduling patterns"],
+  problems:[
+   ["Network Delay Time (Dijkstra)","M","w11-p0","https://leetcode.com/problems/network-delay-time/"],
+   ["Cheapest Flights Within K Stops","M","w11-p1","https://leetcode.com/problems/cheapest-flights-within-k-stops/"],
+   ["Min Cost to Connect All Points (MST)","M","w11-p2","https://leetcode.com/problems/min-cost-to-connect-all-points/"],
+   ["Number of Operations to Connect Network","M","w11-p3","https://leetcode.com/problems/number-of-operations-to-make-network-connected/"],
+   ["Critical Connections (Tarjan)","H","w11-p4","https://leetcode.com/problems/critical-connections-in-a-network/"],
+   ["Jump Game","M","w11-p5","https://leetcode.com/problems/jump-game/"],
+   ["Jump Game II","M","w11-p6","https://leetcode.com/problems/jump-game-ii/"],
+   ["Gas Station","M","w11-p7","https://leetcode.com/problems/gas-station/"],
+   ["Task Scheduler","M","w11-p8","https://leetcode.com/problems/task-scheduler/"],
+   ["Job Sequencing Problem","M","w11-p9",null],
+   ["Non-overlapping Intervals","M","w11-p10","https://leetcode.com/problems/non-overlapping-intervals/"],
+   ["Min Arrows to Burst Balloons","M","w11-p11","https://leetcode.com/problems/minimum-number-of-arrows-to-burst-balloons/"],
+   ["Partition Labels","M","w11-p12","https://leetcode.com/problems/partition-labels/"]
+  ]},
+ {wk:12, title:"Dynamic Programming – Part 1", target:40,
+  concepts:["1D DP (linear state)","0/1 Knapsack","Unbounded Knapsack","Longest Increasing Subsequence (LIS) family","Longest Common Subsequence (LCS) family","Edit distance & string transformations","Mathematical DP sequences"],
+  problems:[
+   ["Climbing Stairs","E","w12-p0","https://leetcode.com/problems/climbing-stairs/"],
+   ["House Robber","M","w12-p1","https://leetcode.com/problems/house-robber/"],
+   ["House Robber II","M","w12-p2","https://leetcode.com/problems/house-robber-ii/"],
+   ["0/1 Knapsack","M","w12-p3",null],
+   ["Partition Equal Subset Sum","M","w12-p4","https://leetcode.com/problems/partition-equal-subset-sum/"],
+   ["Coin Change","M","w12-p5","https://leetcode.com/problems/coin-change/"],
+   ["Coin Change II","M","w12-p6","https://leetcode.com/problems/coin-change-ii/"],
+   ["Longest Increasing Subsequence","M","w12-p7","https://leetcode.com/problems/longest-increasing-subsequence/"],
+   ["Longest Common Subsequence","M","w12-p8","https://leetcode.com/problems/longest-common-subsequence/"],
+   ["Edit Distance","H","w12-p9","https://leetcode.com/problems/edit-distance/"],
+   ["Word Break","M","w12-p10","https://leetcode.com/problems/word-break/"],
+   ["Perfect Squares","M","w12-p11","https://leetcode.com/problems/perfect-squares/"],
+   ["Partition to K Equal Sum Subsets","H","w12-p12","https://leetcode.com/problems/partition-to-k-equal-sum-subsets/"],
+   ["Scramble String","H","w12-p13","https://leetcode.com/problems/scramble-string/"]
+  ]},
+ {wk:13, title:"Dynamic Programming – Part 2 + Segment Trees", target:38,
+  concepts:["Grid DP (2D state)","Matrix chain / partition DP","DP on stock problem variants","DP on trees","Bitmask DP (intro)","Segment tree: build, point update, range query","BIT (Fenwick tree) for prefix sums"],
+  problems:[
+   ["Unique Paths","M","w13-p0","https://leetcode.com/problems/unique-paths/"],
+   ["Minimum Path Sum","M","w13-p1","https://leetcode.com/problems/minimum-path-sum/"],
+   ["Matrix Chain Multiplication","H","w13-p2",null],
+   ["Best Time to Buy & Sell Stock III","H","w13-p3","https://leetcode.com/problems/best-time-to-buy-and-sell-stock-iii/"],
+   ["Best Time to Buy & Sell Stock IV","H","w13-p4","https://leetcode.com/problems/best-time-to-buy-and-sell-stock-iv/"],
+   ["Burst Balloons","H","w13-p5","https://leetcode.com/problems/burst-balloons/"],
+   ["House Robber III (tree DP)","M","w13-p6","https://leetcode.com/problems/house-robber-iii/"],
+   ["Palindrome Partitioning II","H","w13-p7","https://leetcode.com/problems/palindrome-partitioning-ii/"],
+   ["Target Sum","M","w13-p8","https://leetcode.com/problems/target-sum/"],
+   ["Maximal Square","M","w13-p9","https://leetcode.com/problems/maximal-square/"],
+   ["Range Sum Query – Mutable (Segment Tree)","H","w13-p10","https://leetcode.com/problems/range-sum-query-mutable/"],
+   ["Range Module","H","w13-p11","https://leetcode.com/problems/range-module/"],
+   ["My Calendar I","M","w13-p12","https://leetcode.com/problems/my-calendar-i/"]
+  ]}
+];
+
+// ── PATTERNS DATA (with company tags) ────────────────────────────────
+const PATTERNS = [
+ {id:"two-pointers", name:"Two Pointers", color:"--blue",
+  desc:"Use two indices moving toward each other or in the same direction to reduce O(n²) brute-force to O(n). Works on sorted arrays and linked lists.",
+  keyInsight:"Ask: can I converge two indices to avoid nested loops?",
+  companies:[{n:"Google",t:1},{n:"Amazon",t:1},{n:"Meta",t:1},{n:"Apple",t:2},{n:"Microsoft",t:2},{n:"Uber",t:2}],
+  problems:[
+   {id:"w2-p9",  name:"3Sum",                              diff:"M", cos:[{n:"Google",t:1},{n:"Amazon",t:1},{n:"Meta",t:1}]},
+   {id:"w2-p10", name:"Container With Most Water",          diff:"M", cos:[{n:"Amazon",t:1},{n:"Goldman Sachs",t:2}]},
+   {id:"w3-p0",  name:"Trapping Rain Water",                diff:"H", cos:[{n:"Google",t:1},{n:"Amazon",t:1},{n:"Microsoft",t:2}]},
+   {id:"w2-p3",  name:"Move Zeroes",                        diff:"E", cos:[{n:"Meta",t:1},{n:"Microsoft",t:2}]},
+   {id:"w2-p8",  name:"Majority Element",                   diff:"E", cos:[{n:"Google",t:1},{n:"Adobe",t:2}]},
+  ]},
+ {id:"sliding-window", name:"Sliding Window", color:"--purple",
+  desc:"Maintain a window of elements; expand/shrink based on a condition. Converts O(n²) substring/subarray problems to O(n).",
+  keyInsight:"Ask: does the optimal answer live in a contiguous subarray/substring?",
+  companies:[{n:"Amazon",t:1},{n:"Google",t:1},{n:"Bloomberg",t:2},{n:"Expedia",t:2}],
+  problems:[
+   {id:"w4-p6",  name:"Longest Substring Without Repeating Chars",diff:"M", cos:[{n:"Amazon",t:1},{n:"Google",t:1},{n:"Adobe",t:2}]},
+   {id:"w7-p6",  name:"Sliding Window Maximum",              diff:"H", cos:[{n:"Google",t:1},{n:"Amazon",t:1}]},
+   {id:"w7-p9",  name:"Longest Substring ≤ K Distinct Chars", diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w2-p13", name:"Subarray Sum Equals K",               diff:"M", cos:[{n:"Meta",t:1},{n:"Google",t:1}]},
+  ]},
+ {id:"prefix-sum", name:"Prefix Sums", color:"--yellow",
+  desc:"Precompute cumulative sums so range queries are answered in O(1). Also applicable to 2D matrices.",
+  keyInsight:"If you repeatedly compute sums of subarrays — precompute once.",
+  companies:[{n:"Google",t:1},{n:"Facebook",t:1},{n:"Palantir",t:2}],
+  problems:[
+   {id:"w2-p6",  name:"Product of Array Except Self",        diff:"M", cos:[{n:"Amazon",t:1},{n:"Apple",t:2}]},
+   {id:"w2-p13", name:"Subarray Sum Equals K",               diff:"M", cos:[{n:"Google",t:1},{n:"Meta",t:1}]},
+   {id:"w2-p2",  name:"Maximum Subarray",                    diff:"M", cos:[{n:"Amazon",t:1},{n:"Microsoft",t:2}]},
+  ]},
+ {id:"binary-search", name:"Binary Search", color:"--blue",
+  desc:"Halve the search space each step. Goes far beyond sorted arrays — apply to 'search on answer' where a predicate is monotone.",
+  keyInsight:"If the answer space is monotone (yes/no boundary), binary search it.",
+  companies:[{n:"Google",t:1},{n:"Microsoft",t:1},{n:"Amazon",t:1},{n:"Grab",t:2},{n:"Flipkart",t:2}],
+  problems:[
+   {id:"w3-p3",  name:"Binary Search",                       diff:"E", cos:[]},
+   {id:"w3-p4",  name:"Search in Rotated Sorted Array",      diff:"M", cos:[{n:"Amazon",t:1},{n:"Google",t:1}]},
+   {id:"w3-p5",  name:"Find Minimum in Rotated Sorted Array",diff:"M", cos:[{n:"Microsoft",t:2}]},
+   {id:"w3-p6",  name:"Find Peak Element",                   diff:"M", cos:[{n:"Google",t:1}]},
+   {id:"w4-p1",  name:"Median of Two Sorted Arrays",         diff:"H", cos:[{n:"Google",t:1},{n:"Amazon",t:1}]},
+   {id:"w4-p3",  name:"Capacity to Ship Within D Days",      diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w3-p7",  name:"Allocate Minimum Pages",              diff:"H", cos:[{n:"Flipkart",t:2},{n:"Amazon",t:1}]},
+  ]},
+ {id:"fast-slow", name:"Fast & Slow Pointers", color:"--accent",
+  desc:"Two pointers at different speeds. Detects cycles and finds the middle of a linked structure in O(n) time, O(1) space.",
+  keyInsight:"Use when you need cycle detection or mid-point without extra memory.",
+  companies:[{n:"Amazon",t:1},{n:"Microsoft",t:2},{n:"Goldman Sachs",t:2}],
+  problems:[
+   {id:"w5-p4",  name:"Linked List Cycle",                   diff:"E", cos:[{n:"Amazon",t:1}]},
+   {id:"w5-p5",  name:"Linked List Cycle II",                diff:"M", cos:[{n:"Microsoft",t:2}]},
+   {id:"w3-p10", name:"Middle of the Linked List",           diff:"E", cos:[]},
+   {id:"w3-p11", name:"Happy Number",                        diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w3-p12", name:"Reorder List",                        diff:"M", cos:[{n:"Google",t:1}]},
+  ]},
+ {id:"merge-intervals", name:"Merge Intervals", color:"--orange",
+  desc:"Sort intervals by start; merge overlapping ones. Identify insert/delete positions. Many scheduling problems reduce to this.",
+  keyInsight:"Sort by start time, then greedily merge when the next interval overlaps.",
+  companies:[{n:"Google",t:1},{n:"Amazon",t:1},{n:"Microsoft",t:1},{n:"Zillow",t:2}],
+  problems:[
+   {id:"w2-p4",  name:"Merge Intervals",                     diff:"M", cos:[{n:"Google",t:1},{n:"Amazon",t:1}]},
+   {id:"w2-p5",  name:"Insert Interval",                     diff:"M", cos:[{n:"Google",t:1}]},
+   {id:"w11-p10",name:"Non-overlapping Intervals",           diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w11-p11",name:"Min Arrows to Burst Balloons",        diff:"M", cos:[{n:"Google",t:1}]},
+  ]},
+ {id:"monotonic-stack", name:"Monotonic Stack", color:"--purple",
+  desc:"Maintain a stack in sorted order to answer 'next greater/smaller' queries in O(n). Essential for histogram and temperature-type problems.",
+  keyInsight:"When you need the nearest larger/smaller element — think monotonic stack.",
+  companies:[{n:"Amazon",t:1},{n:"Google",t:1},{n:"Bytedance",t:2},{n:"Atlassian",t:2}],
+  problems:[
+   {id:"w7-p2",  name:"Next Greater Element I",              diff:"E", cos:[]},
+   {id:"w7-p3",  name:"Next Greater Element II",             diff:"M", cos:[{n:"Google",t:1}]},
+   {id:"w7-p4",  name:"Largest Rectangle in Histogram",      diff:"H", cos:[{n:"Amazon",t:1},{n:"Google",t:1}]},
+   {id:"w7-p5",  name:"Daily Temperatures",                  diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w7-p11", name:"Online Stock Span",                   diff:"M", cos:[]},
+   {id:"w7-p10", name:"Remove Duplicate Letters",            diff:"M", cos:[{n:"Google",t:1}]},
+  ]},
+ {id:"backtracking", name:"Backtracking", color:"--red",
+  desc:"Explore all paths in a decision tree, pruning branches that violate constraints. Template: choose → explore → unchoose.",
+  keyInsight:"If you need all combinations/permutations, reach for backtracking.",
+  companies:[{n:"Google",t:1},{n:"Amazon",t:1},{n:"Meta",t:1},{n:"Directi",t:2}],
+  problems:[
+   {id:"w6-p0",  name:"Subsets",                             diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w6-p2",  name:"Permutations",                        diff:"M", cos:[{n:"Google",t:1},{n:"Microsoft",t:2}]},
+   {id:"w6-p3",  name:"Combination Sum",                     diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w6-p5",  name:"N-Queens",                            diff:"H", cos:[{n:"Google",t:1}]},
+   {id:"w6-p8",  name:"Word Search",                         diff:"M", cos:[{n:"Amazon",t:1},{n:"Meta",t:1}]},
+   {id:"w6-p9",  name:"Generate Parentheses",                diff:"M", cos:[{n:"Google",t:1},{n:"Amazon",t:1}]},
+  ]},
+ {id:"tree-bfs", name:"Tree BFS (Level Order)", color:"--blue",
+  desc:"Process nodes level by level using a queue. Fundamental for shortest-path problems on unweighted trees/graphs and view problems.",
+  keyInsight:"Need levels, shortest path on a tree, or multi-source expansion? Use BFS.",
+  companies:[{n:"Amazon",t:1},{n:"Microsoft",t:1},{n:"Bloomberg",t:2}],
+  problems:[
+   {id:"w8-p1",  name:"Binary Tree Level Order Traversal",   diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w8-p7",  name:"Right Side View of Binary Tree",      diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w10-p2", name:"Rotting Oranges",                     diff:"M", cos:[{n:"Amazon",t:1},{n:"Google",t:1}]},
+   {id:"w8-p12", name:"Binary Tree Zigzag Level Order",      diff:"M", cos:[{n:"Microsoft",t:1}]},
+  ]},
+ {id:"tree-dfs", name:"Tree DFS", color:"--accent",
+  desc:"Recurse depth-first: preorder, inorder, postorder. Most tree path problems, LCA, and tree construction use DFS.",
+  keyInsight:"DFS is natural for 'path from root to leaf' or 'aggregate from children up' problems.",
+  companies:[{n:"Google",t:1},{n:"Amazon",t:1},{n:"Meta",t:1},{n:"Uber",t:2}],
+  problems:[
+   {id:"w8-p0",  name:"Binary Tree Inorder Traversal",       diff:"E", cos:[]},
+   {id:"w8-p3",  name:"Diameter of Binary Tree",             diff:"E", cos:[{n:"Google",t:1}]},
+   {id:"w8-p8",  name:"LCA of a Binary Tree",                diff:"M", cos:[{n:"Amazon",t:1},{n:"Meta",t:1}]},
+   {id:"w8-p9",  name:"Binary Tree Maximum Path Sum",        diff:"H", cos:[{n:"Google",t:1},{n:"Meta",t:1}]},
+   {id:"w8-p11", name:"Construct BT from Preorder & Inorder",diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w8-p10", name:"Serialize and Deserialize Binary Tree",diff:"H", cos:[{n:"Google",t:1}]},
+  ]},
+ {id:"heap", name:"Heaps / Priority Queues", color:"--yellow",
+  desc:"Efficiently maintain the minimum or maximum. Use for Top K, K-way merge, and streaming median problems.",
+  keyInsight:"Whenever you need the K-th element or want to always access min/max — heap.",
+  companies:[{n:"Amazon",t:1},{n:"Google",t:1},{n:"Microsoft",t:1},{n:"Walmart",t:2}],
+  problems:[
+   {id:"w9-p4",  name:"Kth Largest Element in an Array",     diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w9-p5",  name:"Top K Frequent Elements",             diff:"M", cos:[{n:"Amazon",t:1},{n:"Google",t:1}]},
+   {id:"w9-p6",  name:"Find Median from Data Stream",        diff:"H", cos:[{n:"Google",t:1}]},
+   {id:"w5-p3",  name:"Merge K Sorted Lists",                diff:"H", cos:[{n:"Amazon",t:1},{n:"Microsoft",t:1}]},
+   {id:"w11-p8", name:"Task Scheduler",                      diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w9-p12", name:"Reorganize String",                   diff:"M", cos:[{n:"Google",t:1}]},
+  ]},
+ {id:"trie", name:"Tries (Prefix Trees)", color:"--blue",
+  desc:"Tree-shaped data structure for string prefixes. O(L) insert and search (L = word length). Useful for autocomplete and multi-pattern search.",
+  keyInsight:"Use when you need prefix matching or searching many patterns in text.",
+  companies:[{n:"Google",t:1},{n:"Microsoft",t:2},{n:"Twitter",t:2}],
+  problems:[
+   {id:"w9-p8",  name:"Implement Trie (Prefix Tree)",        diff:"M", cos:[{n:"Google",t:1}]},
+   {id:"w9-p10", name:"Design Add and Search Words DS",      diff:"M", cos:[{n:"Microsoft",t:2}]},
+   {id:"w9-p9",  name:"Word Search II",                      diff:"H", cos:[{n:"Google",t:1}]},
+  ]},
+ {id:"graph-bfs-dfs", name:"Graph BFS / DFS", color:"--orange",
+  desc:"BFS for shortest paths in unweighted graphs. DFS for connectivity, cycle detection, and topological ordering.",
+  keyInsight:"BFS = shortest path (unweighted). DFS = reachability, cycles, topo sort.",
+  companies:[{n:"Amazon",t:1},{n:"Google",t:1},{n:"Meta",t:1},{n:"Uber",t:2},{n:"Swiggy",t:2}],
+  problems:[
+   {id:"w10-p0", name:"Number of Islands",                   diff:"M", cos:[{n:"Amazon",t:1},{n:"Google",t:1}]},
+   {id:"w10-p1", name:"Flood Fill",                          diff:"E", cos:[]},
+   {id:"w10-p5", name:"Clone Graph",                         diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w10-p9", name:"Pacific Atlantic Water Flow",         diff:"M", cos:[{n:"Google",t:1}]},
+   {id:"w10-p2", name:"Rotting Oranges",                     diff:"M", cos:[{n:"Amazon",t:1}]},
+  ]},
+ {id:"topological-sort", name:"Topological Sort", color:"--purple",
+  desc:"Linear ordering of a DAG such that every edge u→v has u before v. Implemented via Kahn's BFS (in-degree) or DFS finish times.",
+  keyInsight:"Any dependency / prerequisite problem on a DAG needs topo sort.",
+  companies:[{n:"Google",t:1},{n:"Amazon",t:1},{n:"Uber",t:2},{n:"Atlassian",t:2}],
+  problems:[
+   {id:"w10-p3", name:"Course Schedule",                     diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w10-p4", name:"Course Schedule II",                  diff:"M", cos:[{n:"Google",t:1}]},
+   {id:"w10-p11",name:"Alien Dictionary",                    diff:"H", cos:[{n:"Google",t:1},{n:"Airbnb",t:2}]},
+  ]},
+ {id:"union-find", name:"Union Find (DSU)", color:"--accent",
+  desc:"Efficiently merge sets and query connectivity. With path compression + union by rank: nearly O(1) per operation amortized.",
+  keyInsight:"Connected components, cycle detection, Kruskal's MST — all use DSU.",
+  companies:[{n:"Google",t:1},{n:"Amazon",t:1},{n:"Microsoft",t:2}],
+  problems:[
+   {id:"w10-p6", name:"Number of Provinces",                 diff:"M", cos:[]},
+   {id:"w11-p3", name:"Number of Operations to Connect Network",diff:"M",cos:[]},
+   {id:"w11-p2", name:"Min Cost to Connect All Points (MST)", diff:"M", cos:[{n:"Google",t:1}]},
+  ]},
+ {id:"shortest-path", name:"Shortest Path (Dijkstra / BF)", color:"--yellow",
+  desc:"Dijkstra: greedy with a min-heap, O((V+E) log V). Bellman-Ford: handles negative weights, O(VE). Both critical for weighted graph problems.",
+  keyInsight:"Weighted shortest path → Dijkstra (no neg weights) or Bellman-Ford.",
+  companies:[{n:"Google",t:1},{n:"Amazon",t:1},{n:"Uber",t:2},{n:"Grab",t:2},{n:"Zomato",t:2}],
+  problems:[
+   {id:"w11-p0", name:"Network Delay Time",                  diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w11-p1", name:"Cheapest Flights Within K Stops",     diff:"M", cos:[{n:"Expedia",t:2}]},
+   {id:"w11-p4", name:"Critical Connections (Tarjan's)",     diff:"H", cos:[{n:"Amazon",t:1}]},
+  ]},
+ {id:"greedy", name:"Greedy Algorithms", color:"--orange",
+  desc:"Make the locally optimal choice at each step. Proof usually via exchange argument. Tricky to recognize — look for problems with a sorting-based optimal substructure.",
+  keyInsight:"Try greedy when making the 'best' local choice never hurts globally.",
+  companies:[{n:"Amazon",t:1},{n:"Google",t:1},{n:"Goldman Sachs",t:2}],
+  problems:[
+   {id:"w11-p5", name:"Jump Game",                           diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w11-p6", name:"Jump Game II",                        diff:"M", cos:[{n:"Google",t:1}]},
+   {id:"w11-p7", name:"Gas Station",                         diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w11-p10",name:"Non-overlapping Intervals",           diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w11-p12",name:"Partition Labels",                    diff:"M", cos:[{n:"Google",t:1}]},
+  ]},
+ {id:"dp-1d", name:"1D Dynamic Programming", color:"--red",
+  desc:"Build up a 1D table where dp[i] represents an optimal subproblem answer. Identify state, transition, and base case.",
+  keyInsight:"Overlapping subproblems + optimal substructure → DP. 1D means state is a single index.",
+  companies:[{n:"Amazon",t:1},{n:"Google",t:1},{n:"Microsoft",t:1},{n:"Adobe",t:2}],
+  problems:[
+   {id:"w12-p0", name:"Climbing Stairs",                     diff:"E", cos:[]},
+   {id:"w12-p1", name:"House Robber",                        diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w12-p5", name:"Coin Change",                         diff:"M", cos:[{n:"Amazon",t:1},{n:"Google",t:1}]},
+   {id:"w12-p7", name:"Longest Increasing Subsequence",      diff:"M", cos:[{n:"Google",t:1}]},
+   {id:"w12-p10",name:"Word Break",                          diff:"M", cos:[{n:"Amazon",t:1}]},
+  ]},
+ {id:"dp-2d", name:"2D Dynamic Programming", color:"--red",
+  desc:"Two-dimensional DP table where dp[i][j] captures two varying quantities. Classic for grid paths, LCS, edit distance.",
+  keyInsight:"Two changing quantities (two strings, a grid) → 2D DP.",
+  companies:[{n:"Google",t:1},{n:"Amazon",t:1},{n:"Adobe",t:2}],
+  problems:[
+   {id:"w12-p8", name:"Longest Common Subsequence",          diff:"M", cos:[{n:"Google",t:1}]},
+   {id:"w12-p9", name:"Edit Distance",                       diff:"H", cos:[{n:"Google",t:1}]},
+   {id:"w13-p0", name:"Unique Paths",                        diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w13-p1", name:"Minimum Path Sum",                    diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w13-p9", name:"Maximal Square",                      diff:"M", cos:[{n:"Amazon",t:1}]},
+  ]},
+ {id:"dp-knapsack", name:"Knapsack DP", color:"--purple",
+  desc:"0/1 Knapsack: each item used at most once (pick or skip). Unbounded: items reusable. Builds intuition for subset-sum, partition, and coin-change variants.",
+  keyInsight:"'Can I reach target T using a subset' → knapsack. Recognise the choice: include or exclude.",
+  companies:[{n:"Amazon",t:1},{n:"Google",t:1},{n:"D.E. Shaw",t:2}],
+  problems:[
+   {id:"w12-p3", name:"0/1 Knapsack",                        diff:"M", cos:[]},
+   {id:"w12-p4", name:"Partition Equal Subset Sum",          diff:"M", cos:[{n:"Amazon",t:1}]},
+   {id:"w12-p6", name:"Coin Change II",                      diff:"M", cos:[{n:"Google",t:1}]},
+   {id:"w12-p12",name:"Partition to K Equal Sum Subsets",    diff:"H", cos:[]},
+  ]},
+ {id:"bit-manipulation", name:"Bit Manipulation", color:"--accent",
+  desc:"Use XOR, AND, OR, shifts for constant-time tricks. XOR is self-inverse — perfect for finding unpaired elements. Bit masking enables subset enumeration.",
+  keyInsight:"XOR of equal numbers is 0. Use it to find singletons or cancel pairs.",
+  companies:[{n:"Google",t:1},{n:"Amazon",t:1},{n:"Qualcomm",t:2}],
+  problems:[
+   {id:"w1-p4",  name:"Single Number",                       diff:"E", cos:[{n:"Amazon",t:1}]},
+   {id:"w1-p5",  name:"Single Number II",                    diff:"M", cos:[{n:"Google",t:1}]},
+   {id:"w1-p8",  name:"Number of 1 Bits",                    diff:"E", cos:[]},
+   {id:"w1-p9",  name:"Reverse Bits",                        diff:"E", cos:[]},
+   {id:"w1-p10", name:"Subsets via Bitmasking",              diff:"M", cos:[{n:"Amazon",t:1}]},
+  ]},
+];
+
+/* ══════════════════════════════════════════════════════════════
+   STATE & STORAGE
+══════════════════════════════════════════════════════════════ */
+const STORAGE_KEY = 'ascent-v2';
+const TOTAL_TARGET = WEEK_PLAN.reduce((s,w)=>s+w.target,0);
+const PLAN_DAYS = 91;
+
+let state = null;
+let saveTimer = null;
+let charts = {};
+
+function defaultState(){
+  return{startDate:todayStr(),dailyTarget:5,problems:{},concepts:{},custom:{},dailyLogs:[]};
+}
+function normalizeState(raw){
+  return{
+    startDate: raw?.startDate ?? todayStr(),
+    dailyTarget: raw?.dailyTarget ?? 5,
+    problems: raw?.problems ?? {},
+    concepts: raw?.concepts ?? {},
+    custom: raw?.custom ?? {},
+    dailyLogs: Array.isArray(raw?.dailyLogs) ? raw.dailyLogs : []
+  };
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    state = raw ? normalizeState(JSON.parse(raw)) : defaultState();
+  }catch(e){ state = defaultState(); }
+}
+function scheduleSave(){
+  if(saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch(e){ showToast('Save failed – localStorage may be full'); }
+  }, 500);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   UTILITIES
+══════════════════════════════════════════════════════════════ */
+function todayStr(){
+  const d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function daysBetween(a,b){
+  return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/86400000);
+}
+function fmtDate(s){
+  return new Date(s+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+}
+function esc(s){ return String(s).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function showToast(msg,dur=2200){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),dur);
+}
+function getProbSt(id){
+  if(!state.problems[id]) state.problems[id]={solved:false,solvedDate:null,confidence:null,link:null,revisionStage:0,lastTouch:null};
+  return state.problems[id];
+}
+function icon(paths){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>';
+}
+
+/* ══════════════════════════════════════════════════════════════
+   DERIVED DATA
+══════════════════════════════════════════════════════════════ */
+function allEntries(){
+  const out=[];
+  WEEK_PLAN.forEach(w=>{
+    w.problems.forEach(([name,diff,id,link])=>{
+      out.push({id,weekNum:w.wk,name,diff,link,st:getProbSt(id)});
+    });
+  });
+  Object.entries(state.custom||{}).forEach(([wkStr,arr])=>{
+    arr.forEach(c=>{out.push({id:c.id,weekNum:parseInt(wkStr,10),name:c.name,diff:c.diff,link:c.link,st:getProbSt(c.id)});});
+  });
+  return out;
+}
+function weekSolved(wk){ return allEntries().filter(e=>e.weekNum===wk&&e.st.solved).length; }
+function computeStreak(){
+  const dates=new Set();
+  state.dailyLogs.forEach(l=>dates.add(l.date));
+  allEntries().forEach(e=>{if(e.st.solvedDate)dates.add(e.st.solvedDate);});
+  let streak=0;
+  const cursor=new Date(todayStr()+'T00:00:00');
+  if(!dates.has(todayStr())) cursor.setDate(cursor.getDate()-1);
+  while(true){
+    const ds=cursor.getFullYear()+'-'+String(cursor.getMonth()+1).padStart(2,'0')+'-'+String(cursor.getDate()).padStart(2,'0');
+    if(dates.has(ds)){streak++;cursor.setDate(cursor.getDate()-1);}else break;
+  }
+  return streak;
+}
+function computeStats(){
+  const entries=allEntries();
+  const totalSolved=entries.filter(e=>e.st.solved).length;
+  const revisionsDone=entries.reduce((s,e)=>s+(e.st.revisionStage||0),0);
+  const weeksCleared=WEEK_PLAN.filter(w=>weekSolved(w.wk)>=w.target).length;
+  const totalHours=state.dailyLogs.reduce((s,l)=>s+Number(l.hours||0),0);
+  const daysSinceStart=Math.max(0,daysBetween(state.startDate,todayStr()));
+  const expectedWeek=Math.min(13,Math.floor(daysSinceStart/7)+1);
+  const streak=computeStreak();
+  const confCounts={struggled:0,ok:0,confident:0};
+  entries.forEach(e=>{if(e.st.solved&&e.st.confidence) confCounts[e.st.confidence]++;});
+  return{totalSolved,totalTarget:TOTAL_TARGET,revisionsDone,weeksCleared,totalHours,daysSinceStart,expectedWeek,streak,confCounts,entries};
+}
+function dueRevisions(){
+  const today=todayStr();
+  return allEntries().filter(e=>{
+    if(!e.st.solved||e.st.revisionStage>=2||!e.st.lastTouch) return false;
+    const interval=e.st.revisionStage===0?7:14;
+    return daysBetween(e.st.lastTouch,today)>=interval;
+  }).map(e=>({...e,overdueBy:daysBetween(e.st.lastTouch,today)-(e.st.revisionStage===0?7:14)}))
+    .sort((a,b)=>b.overdueBy-a.overdueBy);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   MUTATIONS
+══════════════════════════════════════════════════════════════ */
+function toggleSolved(id){
+  const st=getProbSt(id);
+  st.solved=!st.solved;
+  if(st.solved){st.solvedDate=todayStr();st.lastTouch=todayStr();st.revisionStage=0;}
+  else{st.solvedDate=null;st.lastTouch=null;st.revisionStage=0;st.confidence=null;}
+  scheduleSave();
+}
+function setConfidence(id,val){
+  getProbSt(id).confidence=val||null;
+  scheduleSave();
+}
+function setLink(id,val){
+  getProbSt(id).link=val;
+  scheduleSave();
+}
+function markRevised(id){
+  const st=getProbSt(id);
+  st.revisionStage=Math.min(2,(st.revisionStage||0)+1);
+  st.lastTouch=todayStr();
+  scheduleSave();
+  renderRevision(); renderDashboard(); updateRevBadge();
+  showToast('✓ Marked as revised');
+}
+function toggleConcept(id){
+  state.concepts[id]=!state.concepts[id];
+  scheduleSave();
+}
+function addCustom(weekNum,name,diff,link){
+  if(!name.trim()) return;
+  if(!state.custom[weekNum]) state.custom[weekNum]=[];
+  const id='custom-'+weekNum+'-'+Date.now();
+  state.custom[weekNum].push({id,name:name.trim(),diff:diff||'M',link:link&&link.trim()?link.trim():null});
+  scheduleSave();
+  renderWeek(weekNum); renderDashboard();
+}
+function removeCustom(weekNum,id){
+  state.custom[weekNum]=(state.custom[weekNum]||[]).filter(c=>c.id!==id);
+  delete state.problems[id];
+  scheduleSave();
+  renderWeek(weekNum); renderDashboard();
+}
+function addLog(date,hours,notes){
+  state.dailyLogs=state.dailyLogs.filter(l=>l.date!==date);
+  state.dailyLogs.push({date,hours:Number(hours),notes:notes||''});
+  state.dailyLogs.sort((a,b)=>b.date.localeCompare(a.date));
+  scheduleSave(); renderLog(); renderDashboard();
+}
+function removeLog(date){
+  state.dailyLogs=state.dailyLogs.filter(l=>l.date!==date);
+  scheduleSave(); renderLog(); renderDashboard();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   RENDER: DASHBOARD
+══════════════════════════════════════════════════════════════ */
+function renderDashboard(){
+  const stats=computeStats();
+  const wk=WEEK_PLAN.find(w=>w.wk===stats.expectedWeek);
+  // streak pill
+  const sb=document.getElementById('streak-badge');
+  sb.className='streak-badge '+(stats.streak>0?'on':'off');
+  document.getElementById('streak-text').textContent=stats.streak+' day streak';
+  // sub
+  document.getElementById('dash-sub').textContent='Day '+stats.daysSinceStart+' / 91 · '+stats.totalSolved+' / '+TOTAL_TARGET+' solved';
+  // sidebar meta
+  document.getElementById('sidebar-meta').innerHTML=
+    '<b>'+stats.totalSolved+'</b> / '+TOTAL_TARGET+' solved<br>'+
+    '<b>'+stats.weeksCleared+'</b> / 13 weeks cleared<br>'+
+    '<b>'+stats.totalHours.toFixed(1)+'h</b> logged';
+  // focus banner
+  let paceClass='pace-on',paceText='On pace';
+  if(stats.weeksCleared>stats.expectedWeek){paceClass='pace-ahead';paceText='Ahead of schedule 🚀';}
+  else if(stats.weeksCleared<stats.expectedWeek-1){paceClass='pace-behind';paceText='Behind schedule';}
+  document.getElementById('focus-bar').innerHTML=
+    '<div class="fl">Day <b>'+stats.daysSinceStart+'</b> · Focus: <b>Wk '+stats.expectedWeek+' – '+esc(wk.title)+'</b></div>'+
+    '<span class="pace-tag '+paceClass+'">'+paceText+'</span>';
+  // ascent path
+  const track=document.getElementById('ascent-track');
+  let furthest=0;
+  const nodes=WEEK_PLAN.map((w,i)=>{
+    const s=weekSolved(w.wk),pct=Math.min(1,s/w.target);
+    let cls='anode-dot';
+    if(pct>=1)cls+=' done';else if(pct>0)cls+=' partial';
+    if(w.wk===stats.expectedWeek)cls+=' current';
+    if(pct>0)furthest=i;
+    const inner=pct>=1?icon('<path d="M5 21V4"/><path d="M5 4h13l-3 4 3 4H5"/>').replace('<svg','<svg style="width:13px;height:13px"'):w.wk;
+    return '<button class="ascent-node" data-wk="'+w.wk+'" type="button"><div class="'+cls+'">'+inner+'</div><div class="anode-label">'+esc(w.title.split(',')[0].substring(0,18))+'</div></button>';
+  }).join('');
+  const fillPct=furthest/(WEEK_PLAN.length-1)*100;
+  track.innerHTML='<div class="ascent-line"></div><div class="ascent-fill" style="width:'+fillPct+'%"></div>'+nodes;
+  track.querySelectorAll('.ascent-node').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      switchPage('plan');
+      const el=document.getElementById('week-'+btn.dataset.wk);
+      if(el){el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'});}
+    });
+  });
+  // metrics
+  const due=dueRevisions().length;
+  document.getElementById('metric-grid').innerHTML=[
+    {label:'Solved',val:stats.totalSolved,sub:'/ '+TOTAL_TARGET+' target',hi:true},
+    {label:'Streak',val:stats.streak+'d',sub:'consecutive days'},
+    {label:'Hours',val:stats.totalHours.toFixed(1),sub:'hours logged'},
+    {label:'Weeks',val:stats.weeksCleared,sub:'/ 13 cleared'},
+    {label:'Revise',val:due,sub:'due now'},
+    {label:'Revisions',val:stats.revisionsDone,sub:'total done'},
+  ].map(m=>'<div class="metric'+(m.hi?' hi':'')+'"><div class="m-label">'+m.label+'</div><div class="m-val">'+m.val+'</div><div class="m-sub">'+m.sub+'</div></div>').join('');
+  // charts
+  renderCharts(stats);
+}
+function renderCharts(stats){
+  const labels=WEEK_PLAN.map(w=>'W'+w.wk);
+  const solvedPerWk=WEEK_PLAN.map(w=>weekSolved(w.wk));
+  const targetPerWk=WEEK_PLAN.map(w=>w.target);
+  // cumulative
+  const cumLabels=[],idealData=[],actualData=[];
+  const byDate={};
+  stats.entries.forEach(e=>{if(e.st.solved&&e.st.solvedDate) byDate[e.st.solvedDate]=(byDate[e.st.solvedDate]||0)+1;});
+  for(let d=0;d<=PLAN_DAYS;d+=7){
+    cumLabels.push('D'+d);idealData.push(Math.round(TOTAL_TARGET*(d/PLAN_DAYS)));
+    const dt=new Date(state.startDate+'T00:00:00');dt.setDate(dt.getDate()+d);
+    const ds=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+    actualData.push(Object.keys(byDate).filter(k=>k<=ds).reduce((s,k)=>s+byDate[k],0));
+  }
+  const confData=[stats.confCounts.struggled,stats.confCounts.ok,stats.confCounts.confident];
+  const hoursPerWk=new Array(13).fill(0);
+  state.dailyLogs.forEach(l=>{
+    const d=daysBetween(state.startDate,l.date);
+    hoursPerWk[Math.max(0,Math.min(12,Math.floor(d/7)))]+=Number(l.hours||0);
+  });
+  const gridC='#2A2D30',tickC='#5C6470';
+  const chartDefs=[
+    {key:'weekly',id:'cWeekly',type:'bar',data:{labels,datasets:[
+      {label:'Target',data:targetPerWk,backgroundColor:'#222527',borderRadius:3},
+      {label:'Solved',data:solvedPerWk,backgroundColor:'#00FF87',borderRadius:3}
+    ]},opts:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{color:tickC},grid:{color:gridC}},x:{ticks:{color:tickC},grid:{display:false}}}}},
+    {key:'cumulative',id:'cCumulative',type:'line',data:{labels:cumLabels,datasets:[
+      {label:'Ideal',data:idealData,borderColor:'#353A3E',borderDash:[5,4],pointRadius:0,tension:0},
+      {label:'Actual',data:actualData,borderColor:'#00FF87',backgroundColor:'rgba(0,255,135,0.07)',fill:true,tension:.25,pointRadius:2}
+    ]},opts:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{color:tickC},grid:{color:gridC}},x:{ticks:{color:tickC,autoSkip:true},grid:{display:false}}}}},
+    {key:'confidence',id:'cConfidence',type:'doughnut',data:{labels:['Struggled','OK','Confident'],datasets:[{data:confData,backgroundColor:['#F05252','#F59E0B','#00FF87'],borderWidth:0,hoverOffset:4}]},opts:{plugins:{legend:{labels:{color:tickC,font:{size:11}}}}}},
+    {key:'hours',id:'cHours',type:'bar',data:{labels,datasets:[{label:'Hours',data:hoursPerWk,backgroundColor:'#8B7FF7',borderRadius:3}]},opts:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{color:tickC},grid:{color:gridC}},x:{ticks:{color:tickC},grid:{display:false}}}}},
+  ];
+  chartDefs.forEach(({key,id,type,data,opts})=>{
+    if(!charts[key]){
+      charts[key]=new Chart(document.getElementById(id),{type,data,options:{responsive:true,maintainAspectRatio:false,...opts}});
+    }else{
+      charts[key].data=data; charts[key].update();
+    }
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════
+   RENDER: WEEKLY PLAN
+══════════════════════════════════════════════════════════════ */
+function renderPlanShell(){
+  const inner=document.getElementById('plan-inner');
+  const stats=computeStats();
+  inner.innerHTML=WEEK_PLAN.map(w=>{
+    const open=w.wk===stats.expectedWeek?' open':'';
+    return '<details class="week-details" id="week-'+w.wk+'"'+open+'><summary>'+
+      '<div class="week-sumL"><span class="wk-num">WK'+w.wk+'</span><span class="wk-title">'+esc(w.title)+'</span></div>'+
+      '<div style="display:flex;align-items:center;gap:8px;" id="wk-prog-'+w.wk+'"></div>'+
+      '</summary><div class="week-body" id="wk-body-'+w.wk+'"></div></details>';
+  }).join('');
+  WEEK_PLAN.forEach(w=>renderWeek(w.wk));
+}
+function renderWeekProgress(wk){
+  const w=WEEK_PLAN.find(x=>x.wk===wk);
+  const s=weekSolved(wk),pct=Math.min(100,Math.round(s/w.target*100));
+  const el=document.getElementById('wk-prog-'+wk);
+  if(el) el.innerHTML='<div class="wk-mini-bar"><div class="wk-mini-fill" style="width:'+pct+'%"></div></div><span class="wk-count">'+s+'/'+w.target+'</span>';
+}
+function renderWeek(wk){
+  const w=WEEK_PLAN.find(x=>x.wk===wk);
+  const body=document.getElementById('wk-body-'+wk);
+  if(!body) return;
+  const today=todayStr();
+  // concepts
+  const chips=w.concepts.map((c,i)=>{
+    const cid='w'+wk+'-c'+i,done=!!state.concepts[cid];
+    return '<label class="concept-chip'+(done?' done':'')+'"><input type="checkbox" data-action="toggle-concept" data-id="'+cid+'" '+(done?'checked':'')+'>'+esc(c)+'</label>';
+  }).join('');
+  // problem rows
+  function makeRow(id,name,diff,st,isCustom,link){
+    const due=st.solved&&st.revisionStage<2&&st.lastTouch&&daysBetween(st.lastTouch,today)>=(st.revisionStage===0?7:14);
+    const href=link||st.link||'https://www.google.com/search?q='+encodeURIComponent(name+' leetcode');
+    return '<tr class="prob-row'+(st.solved?' solved':'')+'">'+
+      '<td><input class="p-check" type="checkbox" data-action="toggle-solved" data-id="'+id+'" data-wk="'+wk+'" '+(st.solved?'checked':'')+'></td>'+
+      '<td><span class="p-name">'+esc(name)+'</span></td>'+
+      '<td><span class="diff-'+diff+'">'+diff+'</span></td>'+
+      '<td><select class="conf-sel" data-action="set-confidence" data-id="'+id+'" data-v="'+(st.confidence||'')+'">'+
+        '<option value="">-</option>'+
+        '<option value="struggled"'+(st.confidence==='struggled'?' selected':'')+'>Hard</option>'+
+        '<option value="ok"'+(st.confidence==='ok'?' selected':'')+'>OK</option>'+
+        '<option value="confident"'+(st.confidence==='confident'?' selected':'')+'>Solid</option>'+
+      '</select></td>'+
+      '<td>'+(due?'<span class="due-pip">Revise</span>':'')+'</td>'+
+      '<td><input class="link-input" type="text" data-action="set-link" data-id="'+id+'" value="'+esc(href)+'"></td>'+
+      '<td><div style="display:flex;gap:4px;align-items:center;">'+
+        '<a class="icon-btn" href="'+esc(href)+'" target="_blank" rel="noopener" title="Open problem">'+icon('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>') +'</a>'+
+        (isCustom?'<button class="icon-btn" data-action="remove-custom" data-id="'+id+'" data-week="'+wk+'" title="Remove">&times;</button>':'')+
+      '</div></td>'+
+    '</tr>';
+  }
+  const cRows=w.problems.map(([name,diff,id,link])=>makeRow(id,name,diff,getProbSt(id),false,link)).join('');
+  const custRows=(state.custom[wk]||[]).map(c=>makeRow(c.id,c.name,c.diff,getProbSt(c.id),true,c.link)).join('');
+  body.innerHTML=
+    '<div class="section-lbl">Concepts to master</div>'+
+    '<div class="concept-chips">'+chips+'</div>'+
+    '<div class="section-lbl" style="margin-top:1rem;">Problems (curated: '+w.problems.length+' / target: '+w.target+')</div>'+
+    '<div style="overflow-x:auto;"><table class="prob-table"><thead><tr><th></th><th>Problem</th><th>Diff</th><th>Confidence</th><th></th><th>Link</th><th></th></tr></thead><tbody>'+cRows+custRows+'</tbody></table></div>'+
+    '<div class="add-row">'+
+      '<input type="text" name="pname" placeholder="Add extra problem...">'+
+      '<select name="pdiff"><option value="E">Easy</option><option value="M" selected>Medium</option><option value="H">Hard</option></select>'+
+      '<input type="text" name="plink" placeholder="URL (optional)">'+
+      '<button class="btn sm" data-action="add-custom" data-week="'+wk+'">Add</button>'+
+    '</div>';
+  renderWeekProgress(wk);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   RENDER: PATTERNS
+══════════════════════════════════════════════════════════════ */
+let activePatternId = PATTERNS[0].id;
+function renderPatterns(filterText){
+  const layout=document.getElementById('pattern-layout');
+  const query=(filterText||'').toLowerCase().trim();
+  // build sidebar
+  const filteredPats=query
+    ? PATTERNS.filter(p=>p.name.toLowerCase().includes(query)||p.problems.some(pr=>pr.name.toLowerCase().includes(query)))
+    : PATTERNS;
+  const sideHtml=filteredPats.map(p=>{
+    const solved=p.problems.filter(pr=>getProbSt(pr.id).solved).length;
+    return '<button class="pat-nav-item'+(p.id===activePatternId?' active':'')+'" data-patid="'+p.id+'">'+
+      '<span class="pni-dot"></span>'+esc(p.name)+
+      '<span class="pni-count">'+solved+'/'+p.problems.length+'</span>'+
+    '</button>';
+  }).join('');
+  // build main
+  const curPat=PATTERNS.find(p=>p.id===activePatternId)||PATTERNS[0];
+  const probsToShow=query
+    ? curPat.problems.filter(pr=>pr.name.toLowerCase().includes(query)||curPat.name.toLowerCase().includes(query))
+    : curPat.problems;
+  const totalSolved=curPat.problems.filter(pr=>getProbSt(pr.id).solved).length;
+  const companyHtml=curPat.companies.map(c=>'<span class="pat-company tier'+c.t+'">'+esc(c.n)+'</span>').join('');
+  const probRowsHtml=probsToShow.map(pr=>{
+    const st=getProbSt(pr.id);
+    const coHtml=pr.cos.map(c=>'<span class="co-tag tier'+c.t+'">'+esc(c.n)+'</span>').join('');
+    const href=st.link||WEEK_PLAN.flatMap(w=>w.problems).find(p=>p[2]===pr.id)?.[3]||'https://www.google.com/search?q='+encodeURIComponent(pr.name+' leetcode');
+    return '<div class="pat-prob-row'+(st.solved?' solved':'')+'">'+
+      '<input type="checkbox" class="p-check" data-action="pat-toggle" data-id="'+pr.id+'" '+(st.solved?'checked':'')+'>'+
+      '<span class="ppname">'+esc(pr.name)+'</span>'+
+      '<span class="diff-'+pr.diff+'">'+pr.diff+'</span>'+
+      '<div class="co-tags">'+coHtml+'</div>'+
+      '<select class="conf-sel" data-action="pat-confidence" data-id="'+pr.id+'" data-v="'+(st.confidence||'')+'">'+
+        '<option value="">-</option>'+
+        '<option value="struggled"'+(st.confidence==='struggled'?' selected':'')+'>Hard</option>'+
+        '<option value="ok"'+(st.confidence==='ok'?' selected':'')+'>OK</option>'+
+        '<option value="confident"'+(st.confidence==='confident'?' selected':'')+'>Solid</option>'+
+      '</select>'+
+      '<input class="link-input" type="text" data-action="pat-link" data-id="'+pr.id+'" value="'+esc(href)+'">'+
+      '<a class="icon-btn" href="'+esc(href)+'" target="_blank" rel="noopener">'+icon('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>')+'</a>'+
+    '</div>';
+  }).join('');
+  layout.innerHTML=
+    '<div class="pattern-sidebar">'+sideHtml+'</div>'+
+    '<div class="pattern-main">'+
+      '<div class="pat-header">'+
+        '<h3>'+esc(curPat.name)+'</h3>'+
+        '<p>'+esc(curPat.desc)+'</p>'+
+        '<p style="margin-top:.4rem;font-size:12px;color:var(--accent);font-family:var(--font-mono);">💡 '+esc(curPat.keyInsight)+'</p>'+
+        '<div class="pat-companies" style="margin-top:.5rem;"><span style="font-size:11px;color:var(--text3);margin-right:4px;font-family:var(--font-mono);">ASKED AT</span>'+companyHtml+'</div>'+
+      '</div>'+
+      '<div class="pat-stats-row">'+
+        '<div class="pat-stat hi"><div class="ps-val">'+totalSolved+'</div><div class="ps-label">Solved</div></div>'+
+        '<div class="pat-stat"><div class="ps-val">'+curPat.problems.length+'</div><div class="ps-label">Total</div></div>'+
+        '<div class="pat-stat"><div class="ps-val">'+(curPat.problems.filter(p=>p.diff==='H').length)+'</div><div class="ps-label">Hard</div></div>'+
+        '<div class="pat-stat"><div class="ps-val">'+(totalSolved===0?'0':Math.round(totalSolved/curPat.problems.length*100))+'%</div><div class="ps-label">Done</div></div>'+
+      '</div>'+
+      '<div style="margin-top:.75rem;">'+probRowsHtml+'</div>'+
+    '</div>';
+  // attach events
+  layout.querySelectorAll('.pat-nav-item').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      activePatternId=btn.dataset.patid;
+      renderPatterns(document.getElementById('pat-search').value);
+    });
+  });
+  layout.querySelectorAll('[data-action="pat-toggle"]').forEach(cb=>{
+    cb.addEventListener('change',()=>{
+      toggleSolved(cb.dataset.id);
+      renderPatterns(document.getElementById('pat-search').value);
+      renderDashboard(); updateRevBadge();
+      // also refresh weekly plan if open
+      WEEK_PLAN.forEach(w=>renderWeek(w.wk));
+    });
+  });
+  layout.querySelectorAll('[data-action="pat-confidence"]').forEach(sel=>{
+    sel.addEventListener('change',()=>{setConfidence(sel.dataset.id,sel.value);sel.dataset.v=sel.value;renderDashboard();});
+  });
+  layout.querySelectorAll('[data-action="pat-link"]').forEach(inp=>{
+    inp.addEventListener('change',()=>setLink(inp.dataset.id,inp.value));
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════
+   RENDER: REVISION
+══════════════════════════════════════════════════════════════ */
+function renderRevision(){
+  const due=dueRevisions();
+  const c=document.getElementById('rev-container');
+  if(!due.length){
+    c.innerHTML='<div class="empty-state">'+icon('<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>')+'<div>No revisions due right now.</div><div style="font-size:11px;margin-top:4px;">Problems appear here 7 days after solving, then again 14 days after first revision.</div></div>';
+    return;
+  }
+  c.innerHTML=due.map(e=>{
+    const w=WEEK_PLAN.find(x=>x.wk===e.weekNum);
+    return '<div class="rev-item">'+
+      '<div><div class="rev-name">'+esc(e.name)+'</div>'+
+      '<div class="rev-meta">Wk'+e.weekNum+' – '+esc(w?w.title.split(',')[0]:'')+' · <span class="overdue">'+e.overdueBy+'d overdue</span> · revision '+(e.st.revisionStage+1)+'/2</div></div>'+
+      '<button class="btn sm primary" data-action="mark-revised" data-id="'+e.id+'">✓ Mark revised</button>'+
+    '</div>';
+  }).join('');
+}
+function updateRevBadge(){
+  const n=dueRevisions().length;
+  const b=document.getElementById('rev-badge');
+  b.style.display=n?'inline':'none'; b.textContent=n;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   RENDER: LOG
+══════════════════════════════════════════════════════════════ */
+function renderLog(){
+  const byDate={};
+  allEntries().forEach(e=>{if(e.st.solved&&e.st.solvedDate) byDate[e.st.solvedDate]=(byDate[e.st.solvedDate]||0)+1;});
+  const tbody=document.getElementById('log-tbody');
+  if(!state.dailyLogs.length){
+    tbody.innerHTML='<tr><td colspan="6" style="color:var(--text3);padding:1rem 8px;">No sessions logged yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML=state.dailyLogs.map(l=>{
+    const d=daysBetween(state.startDate,l.date);
+    const wk=Math.max(1,Math.min(13,Math.floor(d/7)+1));
+    return '<tr><td>'+fmtDate(l.date)+'</td><td>Wk'+wk+'</td><td>'+l.hours+'h</td><td>'+(byDate[l.date]||0)+'</td>'+
+      '<td style="max-width:200px;color:var(--text2);">'+esc(l.notes||'—')+'</td>'+
+      '<td><button class="icon-btn" data-action="remove-log" data-date="'+l.date+'">&times;</button></td></tr>';
+  }).join('');
+}
+
+/* ══════════════════════════════════════════════════════════════
+   RENDER: BADGES
+══════════════════════════════════════════════════════════════ */
+const BADGES=[
+  {key:'first-blood',title:'First Blood',desc:'Solve your first problem',icon:'<path d="M12 2l2.9 6.6L22 9.3l-5.3 4.6L18.2 21 12 17.3 5.8 21l1.5-7.1L2 9.3l7.1-.7L12 2Z"/>',check:s=>s.totalSolved>=1},
+  {key:'fifty',title:'50 Club',desc:'Solve 50 problems',icon:'<path d="M7 4h10v4a5 5 0 0 1-10 0V4Z"/><path d="M7 5H4a2 2 0 0 0 0 4h3"/><path d="M17 5h3a2 2 0 0 1 0 4h-3"/>',check:s=>s.totalSolved>=50},
+  {key:'century',title:'Century',desc:'Solve 100 problems',icon:'<path d="M7 4h10v4a5 5 0 0 1-10 0V4Z"/>',check:s=>s.totalSolved>=100},
+  {key:'double',title:'Double Century',desc:'Solve 200 problems',icon:'<path d="M7 4h10v4a5 5 0 0 1-10 0V4Z"/>',check:s=>s.totalSolved>=200},
+  {key:'full',title:'Syllabus Cleared',desc:'Hit the '+TOTAL_TARGET+'-problem target',icon:'<path d="M3 19l6-10 4 6 2-3 6 7H3Z"/>',check:s=>s.totalSolved>=TOTAL_TARGET},
+  {key:'streak3',title:'On a Roll',desc:'3-day streak',icon:'<path d="M12 2c2 4-3 5-3 9a3 3 0 0 0 6 0c1.5 1.5 2 3.5 2 5a7 7 0 1 1-14 0c0-5 4-7 4-9 0-2 1-4 2-5 1 1 2 3 3 0Z"/>',check:s=>s.streak>=3},
+  {key:'streak7',title:'Locked In',desc:'7-day streak',icon:'<path d="M12 2c2 4-3 5-3 9a3 3 0 0 0 6 0c1.5 1.5 2 3.5 2 5a7 7 0 1 1-14 0c0-5 4-7 4-9 0-2 1-4 2-5 1 1 2 3 3 0Z"/>',check:s=>s.streak>=7},
+  {key:'streak30',title:'Unstoppable',desc:'30-day streak',icon:'<path d="M12 2c2 4-3 5-3 9a3 3 0 0 0 6 0c1.5 1.5 2 3.5 2 5a7 7 0 1 1-14 0c0-5 4-7 4-9 0-2 1-4 2-5 1 1 2 3 3 0Z"/>',check:s=>s.streak>=30},
+  {key:'rev1',title:'Revision Rookie',desc:'Complete first revision',icon:'<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/>',check:s=>s.revisionsDone>=1},
+  {key:'rev10',title:'Spaced Out',desc:'Complete 10 revisions',icon:'<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/>',check:s=>s.revisionsDone>=10},
+  {key:'wk1',title:'First Summit',desc:'Clear Week 1',icon:'<path d="M5 21V4"/><path d="M5 4h13l-3 4 3 4H5"/>',check:s=>s.weeksCleared>=1},
+  {key:'wk7',title:'Halfway There',desc:'Clear 7 weeks',icon:'<path d="M5 21V4"/><path d="M5 4h13l-3 4 3 4H5"/>',check:s=>s.weeksCleared>=7},
+  {key:'wk13',title:'Peak Reached',desc:'Clear all 13 weeks',icon:'<path d="M3 19l6-10 4 6 2-3 6 7H3Z"/>',check:s=>s.weeksCleared>=13},
+  {key:'pace',title:'Ahead of Schedule',desc:'Weeks cleared ≥ expected week',icon:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>',check:s=>s.weeksCleared>=s.expectedWeek},
+];
+function renderBadges(stats){
+  document.getElementById('badge-grid').innerHTML=BADGES.map(b=>{
+    const u=b.check(stats);
+    return '<div class="badge-card '+(u?'unlocked':'locked')+'">'+
+      '<div class="badge-icon">'+icon(b.icon)+'</div>'+
+      '<div class="b-name">'+b.title+'</div>'+
+      '<div class="b-desc">'+b.desc+'</div>'+
+    '</div>';
+  }).join('');
+}
+
+/* ══════════════════════════════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════════════════════════════ */
+function switchPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+name));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
+  // lazy render
+  if(name==='plan' && !document.getElementById('plan-inner').children.length) renderPlanShell();
+  if(name==='patterns') renderPatterns();
+  if(name==='revision') renderRevision();
+  if(name==='log') renderLog();
+  if(name==='badges') renderBadges(computeStats());
+  // close mobile sidebar
+  closeMobileSidebar();
+}
+function closeMobileSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.add('hidden');
+}
+
+/* ══════════════════════════════════════════════════════════════
+   EVENT DELEGATION
+══════════════════════════════════════════════════════════════ */
+document.getElementById('plan-inner').addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.action==='toggle-concept'){toggleConcept(t.dataset.id);}
+  else if(t.dataset.action==='toggle-solved'){
+    toggleSolved(t.dataset.id);
+    const wk=parseInt(t.dataset.wk,10);
+    renderWeek(wk); renderDashboard(); updateRevBadge();
+    renderBadges(computeStats());
+  }
+  else if(t.dataset.action==='set-confidence'){setConfidence(t.dataset.id,t.value);t.dataset.v=t.value;renderDashboard();}
+  else if(t.dataset.action==='set-link'){setLink(t.dataset.id,t.value);}
+});
+document.getElementById('plan-inner').addEventListener('click',e=>{
+  const t=e.target.closest('[data-action]');
+  if(!t)return;
+  if(t.dataset.action==='add-custom'){
+    const row=t.closest('.add-row');
+    const name=row.querySelector('[name=pname]').value;
+    const diff=row.querySelector('[name=pdiff]').value;
+    const link=row.querySelector('[name=plink]').value;
+    if(!name.trim()){showToast('Enter a problem name');return;}
+    addCustom(parseInt(t.dataset.week,10),name,diff,link);
+    row.querySelector('[name=pname]').value='';
+    row.querySelector('[name=plink]').value='';
+  }
+  else if(t.dataset.action==='remove-custom'){
+    removeCustom(parseInt(t.dataset.week,10),t.dataset.id);
+  }
+});
+document.getElementById('rev-container').addEventListener('click',e=>{
+  const t=e.target.closest('[data-action=mark-revised]');
+  if(t) markRevised(t.dataset.id);
+});
+document.getElementById('log-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const f=e.target;
+  const date=f.ldate.value||todayStr();
+  const hours=f.lhours.value;
+  if(!hours){showToast('Enter hours');return;}
+  addLog(date,hours,f.lnotes.value);
+  f.reset();
+  showToast('✓ Session logged');
+});
+document.getElementById('log-tbody').addEventListener('click',e=>{
+  const t=e.target.closest('[data-action=remove-log]');
+  if(t) removeLog(t.dataset.date);
+});
+document.querySelectorAll('.nav-item').forEach(btn=>{
+  btn.addEventListener('click',()=>switchPage(btn.dataset.page));
+});
+document.getElementById('pat-search').addEventListener('input',e=>{
+  renderPatterns(e.target.value);
+});
+document.getElementById('start-date-input').addEventListener('change',e=>{
+  state.startDate=e.target.value; scheduleSave(); renderDashboard(); renderPlanShell();
+});
+document.getElementById('daily-target-input').addEventListener('change',e=>{
+  state.dailyTarget=Number(e.target.value)||5; scheduleSave();
+});
+document.getElementById('export-btn').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download='ascent-backup-'+todayStr()+'.json';a.click();
+  URL.revokeObjectURL(url);
+  showToast('✓ Exported');
+});
+document.getElementById('import-file').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      state=normalizeState(JSON.parse(r.result));
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+      renderAll(); showToast('✓ Data imported');
+    }catch(err){showToast('Could not parse file');}
+  };
+  r.readAsText(f);
+});
+document.getElementById('reset-btn').addEventListener('click',()=>{
+  if(confirm('This will permanently clear all your progress. Continue?')){
+    state=defaultState();
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+    renderAll(); showToast('✓ Reset complete');
+  }
+});
+// mobile
+document.getElementById('hamburger').addEventListener('click',()=>{
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('overlay').classList.remove('hidden');
+});
+document.getElementById('overlay').addEventListener('click',closeMobileSidebar);
+
+/* ══════════════════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════════════════ */
+function renderAll(){
+  renderDashboard();
+  renderPlanShell();
+  updateRevBadge();
+  document.getElementById('start-date-input').value=state.startDate;
+  document.getElementById('daily-target-input').value=state.dailyTarget||5;
+}
+loadState();
+renderAll();
+</script>
+</body>
+</html>
